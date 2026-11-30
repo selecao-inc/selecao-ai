@@ -78,6 +78,26 @@ describe.each(["vitest", "preview"] as const)("%s の実 reporter", (engine) => 
   }, 40_000);
 });
 
+it("読み込み途中のリクエストを残して終わる Preview 型の成功を exit=0 にする", () => {
+  // spawnSync は親の event loop を止めるため、応答しないサブリソースのサーバーはシナリオの worker 内で立てる。
+  // テストは DOMContentLoaded で終わり、横取り中の img のリクエストが context の終了時に残る。
+  const r = fixture("preview", "pending-request", `import { createServer } from 'node:http';
+test('pending', async ({ page }) => {
+  const server = createServer((req, res) => {
+    if (req.url === '/slow.png') return;
+    res.setHeader('content-type', 'text/html');
+    res.end('<img src="/slow.png">');
+  });
+  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+  const { port } = server.address() as { port: number };
+  await page.goto('http://127.0.0.1:' + port + '/', { waitUntil: 'domcontentloaded' });
+});`);
+  expect(r.report.error).toBe(false);
+  expect(r.report.tests.map((t) => t.status)).toEqual(["passed"]);
+  expect(r.exit).toBe(0);
+  expect(judgeReports([r], "pass")).toBe(true);
+}, 40_000);
+
 it("共通 fixture を通らない Playwright の expect 失敗を反転しない", () => {
   const r = fixture("preview", "no-shared-fixture", "test('wrong', () => { expect(1).toBe(2); });", false);
   expect(r.report.error).toBe(true);

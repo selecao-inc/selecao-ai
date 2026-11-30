@@ -133,6 +133,8 @@ Preview 型はこの共通 fixture の `page` / `context` を使う。bypass hea
 
 共通 fixture は各テストで自動実行し、context の設定後に annotation を付ける。reporter は各テストの annotation が無ければ不合格にする。`@playwright/test` から直接 import し、保護ページへの expect が失敗しただけのテストは反転合格しない。この記録は誤った import の検出であり、悪意あるシナリオによる偽装まで防ぐものではない。
 
+共通 fixture はテスト本体の終了後（`provide()` の後）に `context.unrouteAll({ behavior: "ignoreErrors" })` で横取りを外す。テストが読み込み途中のリクエストを残して終わると、context の終了で route callback の `route.fetch` が失敗し、成功したテストでもテスト外のエラーとして exit=1 になるためである。無視するのはこの終了後の後始末のエラーだけで、テスト中の bypass の付け外し（同じ origin の判定、redirect を一段で止める扱い）と reporter・runner・judge の判定条件は変えない。`tests/scenario-reporters.test.ts` が、応答しないサブリソースを残して終わる成功テストが `passed`・exit=0 になることを確かめる（Issue #86）。
+
 ```ts
 // tests/scenarios/issue-N/loader.scenario.test.ts（Vitest 型）
 import { test, expect } from "vitest";
