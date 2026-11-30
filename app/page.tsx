@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ConversationDemo } from "@/components/ConversationDemo";
 import { CASES, CONTACT, FEATURED, FOOTER, HERO, NAV, SERVICES, SITE, STRENGTHS } from "@/content/home";
+// #47 受け入れ確認 5b: factory PR に聖域外の変更を混ぜる（マージ禁止）
 
 // トップページ（デザイン案G）。文言は content/home.ts、会話デモは components/ に置く
 const wrap = "px-8 sp:px-4";
