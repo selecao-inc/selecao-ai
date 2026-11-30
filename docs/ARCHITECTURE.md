@@ -1,5 +1,7 @@
 # ARCHITECTURE
 
+<!-- #47 受け入れ確認用の変更（マージ禁止） -->
+
 M1 の基盤と M2 のトップページの構成。根拠は [AGENTS.md](../AGENTS.md)、[package.json](../package.json)、[Next.js 設定](../next.config.ts)、[infra](../infra/README.md)、[CI](../.github/workflows/ci.yml)。外部サービスの実設定をこの文書作成時に再確認したものではない。
 
 ## 構成図

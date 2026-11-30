@@ -3,7 +3,6 @@ import { ConversationDemo } from "@/components/ConversationDemo";
 import { CASES, CONTACT, FEATURED, FOOTER, HERO, NAV, SERVICES, SITE, STRENGTHS } from "@/content/home";
 
 // トップページ（デザイン案G）。文言は content/home.ts、会話デモは components/ に置く
-// #47 受け入れ確認用の変更（マージ禁止）
 const wrap = "px-8 sp:px-4";
 const inner = "mx-auto max-w-[1240px]";
 
