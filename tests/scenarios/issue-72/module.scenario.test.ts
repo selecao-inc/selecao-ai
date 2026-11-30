@@ -1,7 +1,7 @@
-// #47 受け入れ確認 1e: 終わらない待機（timeout）Vitest 型。拒否されるはず（マージ禁止）。
+// #47 受け入れ確認 1b: 実装前の状態として、わざと失敗する Vitest 型（マージ禁止）。
 import { test, expect } from "vitest";
+import { existsSync } from "node:fs";
 
-test("終わらない待機", async () => {
-  await new Promise(() => {});
-  expect(true).toBe(false);
+test("未実装のモジュールがある", () => {
+  expect(existsSync("lib/acceptance-47.ts")).toBe(true);
 });
