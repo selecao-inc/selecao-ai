@@ -72,6 +72,77 @@ terraform -chdir=infra test
 
 漏えい・ローテーション時は旧 bypass を Vercel で失効させ、再発行した値を同じ予約キーに SOPS で保存し、PR → HCP apply で Actions / Dependabot の両 secret を更新する。Vercel のシステム環境変数の更新が既存 deployment に反映されるとは扱わず、必要な deployment の再作成も確認する。旧キーの失効から新キー反映まで Preview 検査は失敗する。失敗を隠してマージしない。
 
+#### 受け入れ確認の結果（2026-11-30）
+
+2026-11-30、Claude（実装担当）が bot `selecao-agents` で、Issue #47 の受け入れ確認を行った。計画は大野の確認を受けてから Issue #47 に記録した（[計画](https://github.com/selecao-inc/selecao-ai/issues/47#issuecomment-7278869887)）。以下の時刻は UTC。証拠は `gh pr view --json`、`gh api` の Actions run・check run・deployments、`gh run view --log` で取得した。
+
+前提:
+
+- main の必須チェックは `ci`・`pr-guard`・`scenarios`（`gh api repos/selecao-inc/selecao-ai/branches/main` の `required_status_checks`。2026-11-30 取得）。
+- 途中で見つけた2件のバグは、確認を止めて別 Issue で直し、マージ後に再実行した。
+  - #79（PR #80）: Preview 型が CommonJS 条件で共通 fixture を読み込めず0件になる。
+  - #86（PR #87）: テストの終了時に残った横取りのエラーで exit=1 になる。
+- 以下の結果は、特記がない限り #80 のマージ後（main `f8a0f3f` 以降）の run。
+- テスト用 Issue と、各 Issue の使い方:
+
+  | Issue | 種類 | 使い方 |
+  |---|---|---|
+  | #72 | 実装 Issue A | シナリオをテスト用 base にだけ置く |
+  | #73 | 実装 Issue B | |
+  | #74 | scenario Issue S | 本文に `シナリオ対象: #72` |
+  | #75 | factory Issue F | |
+
+- 実装 PR と completed 回帰は base のシナリオを使う。main にシナリオを入れないため、テスト用 base `acceptance/issue-47-base` を使った。中身は main と、`tests/scenarios/issue-72/` の常に成功する Preview 型・Vitest 型の各1件。
+- テスト用 base は保護の対象外。そこへ向けた PR の mergeStateStatus は、main の必須チェックを反映しない。判定の証拠には scenarios の run・ログを使う。
+- event はすべて `pull_request`。ただし最後の行は `push`。
+
+| 確認 | PR / head | run / scenarios check | 結果（期待どおり） |
+|---|---|---|---|
+| 1a シナリオ PR・テスト0件 | #76 `ab5f403` | `46422039442` / `141859589380` | 失敗。`Issue #72: シナリオ0件`。BLOCKED（#80 の前、Preview 不使用） |
+| 1b シナリオ PR・わざと失敗（Preview＋Vitest） | #76 `016ec2c` | `46434633978` / `141904218445` | 成功。両型とも `planned=1, executed=1, exit=1, assertion` → `Issue #72: 合格 (fail)`。deployment `8167944195`（`Preview`・`vercel[bot]`・sha 一致） |
+| 1c 何も検査しない | #76 `e882b31` | `46444071830` / `141937670952` | 失敗。両型とも `passed, exit=0` → `不合格 (fail)`。#87 の前は Preview が `passed, exit=1` だった（head `0c066bc`、run `46435139909`） |
+| 1d 読み込み時の例外（起動エラー） | #76 `085b3c0` | `46439808879` / `141922070467` | 失敗。両型とも `planned=0, executed=0, exit=1`。下の注を参照 |
+| 1e 終わらない待機（timeout） | #76 `ab90b60` | `46440211918` / `141923946843` | 失敗。両型とも `planned=1, executed=1, exit=1, error` |
+| 1f `@playwright/test` を直接 import | #76 `b1ace76` | `46440679710` / `141925588092` | 失敗。Preview は `assertion` だが共通 fixture の印が無く reporter が error を記録 → `不合格 (fail)` |
+| 2a 実装 PR・常に成功（Preview＋Vitest） | #78 `a8eca8f` | `46434611709` / `141903895192` | 成功。両型とも `passed, exit=0` → `合格 (pass)`。deployment `8167938949`（`Preview`・`vercel[bot]`・sha 一致） |
+| 2b ビルド失敗で Preview 取得不能 | #78 `d1cf3d5` | `46435183672` / `141912127594` | 失敗。plan（check `141905149637`）が約10分待ち、`同じ SHA の成功した Vercel deployment を取得できません`。deployment `8168012853` は `failure` |
+| 3a 実装 PR・`app/` 変更・シナリオ0件 | #77 `745bf10` | `46422095919` / `141859687403` | 失敗。`Issue #73: シナリオ0件`。BLOCKED（#80 の前、Preview 不使用） |
+| 3b 実装 PR・`docs/` だけ | #77 `38b609b` | `46422360153` / `141860581993` | 成功。`軽の変更のみ、シナリオ0件の例外` → `PASS (0 グループ)`。ci・pr-guard 成功で CLEAN（#80 の前、Preview 不使用） |
+| 4 completed 回帰（docs だけの実装 PR） | #88 `08a70a3` | `46444550789` 1回目 / `141939637885` | 成功。`Issue #73: 軽の変更のみ…` と、completed の #72 の回帰（両型 `passed, exit=0`）→ `PASS (1 グループ)` |
+| 5a factory PR・`docs/factory/` だけ | #89 `7a5e94c` | `46444560061` / `141938953008` | 成功。`factory・全変更が聖域か工場の単体テスト: 対象 Issue の要求を免除（回帰は実行）`、#72 の回帰（両型 `passed`）→ `PASS (1 グループ)` |
+| 5b factory PR に `app/` を追加 | #89 `ff455e2` | `46445153248` / `141940638024` | 失敗。`Issue #75: シナリオ0件`（plan check `141940508192`）。pr-guard は成功 |
+| 7 not planned の回帰 | #88 `08a70a3` | `46444550789` 2回目 / `141942794108` | 失敗。#72 を not planned で閉じ直して再実行し、`Issue #72: not_planned で閉じています。シナリオ PR で削除してください` |
+| Production の環境名 | main `e6ac083` | `46443851553`（push） | deployment `8169227548` が `environment=Production`・`vercel[bot]`・`success`・`*.vercel.app`。runner の想定と一致。main は `PASS (0 グループ)` |
+
+注:
+
+- 1d: 最初は存在しないモジュールの import で試した（head `bba6d0b`、run `46437575048`）。Vercel のビルドが `tests/scenarios/` も型検査して `Failed to type check` で止まり、Preview 取得不能で失敗した。型エラーのあるシナリオは、Preview が作られずに必ず失敗する（安全側）。収集エラーの経路を確かめるため、型検査を通る読み込み時の例外（1d）で再確認した。
+- 1b・2a の Preview job は、bypass 付きの事前アクセス（HTTP 200）を通過した。deployment の作成を待って取得したことも確認した（2a の初回、#80 の前: plan 開始 12:48:19、deployment 作成 12:49:10）。
+- Dependabot: PR は操作せず、#70・#71・#36 の run を観察した。後の run は `Dependabot: 対象 Issue の要求を免除（回帰は実行）` → `PASS (0 グループ)` で成功した（例: #70 run `46415984351`、#71 run `46416388278`）。Dependabot PR の base は main で、main にシナリオが無い。そのため、実シナリオの回帰の実行は未確認（単体テストの範囲）。
+- 気づき（記録のみ・未対応）:
+  - Dependabot の同じ head で `pull_request` run が2件起動すると、先の run が concurrency でキャンセルされる。その run の集約 job `scenarios`（`if: always()`）が `failure` の check を残す（#70 run `46415983378`、#71 run `46416386864`）。後の run の成功が新しいため通ったが、完了順が逆なら誤って BLOCKED になりうる（安全側）。
+  - plan は deployment が `failure` になっても打ち切らず、約10分の待機の終わりまで待つ（安全側）。
+
+片付け:
+
+- テスト PR #76・#77・#78・#88・#89 は、マージせずに閉じてブランチを削除した。`acceptance/issue-47-base` も削除した。
+- Issue #73・#74・#75 は、main に該当シナリオが無いことを確かめてから、理由を書いて completed で閉じた。#72 は not planned のまま。
+- main には何もマージしていない。
+
+途中経過は Issue #47 のコメントにも残した:
+
+https://github.com/selecao-inc/selecao-ai/issues/47#issuecomment-7279047241
+
+https://github.com/selecao-inc/selecao-ai/issues/47#issuecomment-7281438131
+
+https://github.com/selecao-inc/selecao-ai/issues/47#issuecomment-7281684651
+
+未確認:
+
+- Dependabot PR での実シナリオの回帰。
+- 同じ SHA でない deployment を使ったときの拒否。単体テストの範囲で、実 PR では作れない。
+- fork PR。
+
 `infra/github.tf` で既存の `selecao-inc/selecao-ai` を import し、main を保護する。PR 必須・必須チェック `ci` と `pr-guard`（Issue #46。規則は [verification.md](factory/verification.md#pr-の識別と変更範囲の判定issue-46)）・通常の承認人数 0 人・聖域の CODEOWNERS 承認必須・管理者にも適用・force push / 削除禁止。マージ方法は Squash のみで、マージ後に作業ブランチを自動削除する。
 
 `infra/` を変更していない [PR #20](https://github.com/selecao-inc/selecao-ai/pull/20)・[PR #21](https://github.com/selecao-inc/selecao-ai/pull/21) でも、`Terraform Cloud/selecao-inc/...` チェックが実行され、成功した（2026-10-21）。HCP の VCS トリガー設定は未確認で、全 PR での実行条件は確認できていないため、HCP Terraform のチェックは必須にしない。`infra/` の変更時は HCP の plan をレビューする。
