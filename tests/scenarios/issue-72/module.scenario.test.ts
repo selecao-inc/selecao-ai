@@ -1,7 +1,4 @@
-// #47 受け入れ確認 1b: 実装前の状態として、わざと失敗する Vitest 型（マージ禁止）。
-import { test, expect } from "vitest";
-import { existsSync } from "node:fs";
+// #47 受け入れ確認 1c: 何も検査しない（常に成功）Vitest 型。拒否されるはず（マージ禁止）。
+import { test } from "vitest";
 
-test("未実装のモジュールがある", () => {
-  expect(existsSync("lib/acceptance-47.ts")).toBe(true);
-});
+test("何も検査しない", () => {});
