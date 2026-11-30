@@ -29,6 +29,10 @@ export const test = base.extend<{ scenarioProtection: void }>({
     await installBypass(context, origin, secret);
     info.annotations.push({ type: "scenario:protected-context" });
     await provide();
+    // テスト終了時に読み込み途中のリクエストが残ると、context の終了で route callback の
+    // route.fetch が失敗し、テスト外のエラーとして exit=1 になる（Issue #86）。
+    // テスト本体の終了後の後始末なので、横取りを外して残ったリクエストのエラーだけを無視する。
+    await context.unrouteAll({ behavior: "ignoreErrors" });
   }, { auto: true }],
 });
 export { expect };
