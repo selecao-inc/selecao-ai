@@ -91,12 +91,21 @@ Dependabot（作成者 `dependabot[bot]`）の PR は判定の対象外として
 | PR / main | `completed` で閉じた Issue のシナリオは回帰としてすべて成功させる |
 | 無関係の open Issue | 理由をログに出して対象外 |
 | `not_planned` など completed 以外で閉じた Issue / API 取得不能 | 失敗。対象シナリオの整理が必要 |
-| factory（対応 Issue のラベル）の PR | 全変更パスが聖域の場合だけ対象 Issue の要求を免除。聖域外が混ざれば実装 PR と同じ検査。completed の回帰は常に実行 |
+| factory（対応 Issue のラベル）の PR | 全変更パスが聖域か、工場本体に対応する単体テスト（下記4ファイル）の場合だけ対象 Issue の要求を免除。それ以外が混ざれば実装 PR と同じ検査。completed の回帰は常に実行 |
 | Dependabot の PR | 対象 Issue の要求だけ免除。Vitest 型・Preview 型とも completed の回帰を実行 |
 
 大野決定（2026-11-27）: 必要な `issue-N/` の実行可能シナリオが0件なら失敗。ただし実装 PR の差分が `content/` と `docs/`（`docs/factory/` を除く）のみなら、その対象の0件を例外成功にする。既存シナリオと完了済み Issue の回帰は省略しない。判定は全変更パスとリネーム元から行い、空の差分・混在・ラベルや本文による申告では例外を認めない。
 
 同日の追加決定: factory の免除も全差分とリネーム元から判定する。聖域は CODEOWNERS の `.github/`・`tests/scenarios/`・`infra/`・`docs/factory/`・ルート `AGENTS.md`・`vitest.config.mts` と一致させ、定義のずれをテストで検出する。`app/`、`package.json`、通常のテスト、`docs/RUNBOOK.md` などが1つでも混ざれば対象 Issue のシナリオを要求する（軽だけの差分には同じ0件例外を適用）。factory と Dependabot の早期 return で回帰を省略しない。
+
+2026-11-30 の追加決定（Issue #81、大野承認）: 工場本体と対応する単体テストを同じ factory PR で直せるよう、シナリオ免除の許可パスに次の既存ファイルを完全一致で加える（`FACTORY_EXEMPT_TESTS`）。`tests/` 全体や glob は許可しない。
+
+- `tests/pr-guard.test.ts`
+- `tests/scenario-runner.test.ts`
+- `tests/scenario-reporters.test.ts`
+- `tests/scenario-bypass.test.ts`
+
+この一覧はシナリオ免除の条件だけに使う。聖域（`SANCTUARY_PATHS`）・CODEOWNERS・`pr-guard` の許可範囲は変えず、4ファイルは CODEOWNERS の承認対象にも factory 専用の変更範囲にもならない（危険度は「中」のまま）。factory の判定は従来どおり対応 Issue のラベルで行い、全変更パスとリネーム元を検査する。空差分、製品コード・製品テスト・一覧にないテスト・`package.json`・聖域外の docs が1つでも混ざれば対象 Issue のシナリオを要求する。factory でない Issue、Dependabot、シナリオ PR、軽の0件例外の扱いは変えない。回帰テストは、旧 base の判定でも免除される聖域の `.github/scripts/factory-exemption.test.ts` に置く。
 
 必要な対象の0件、skip / todo、未完了 report、起動・収集エラー、runtime error、timeout は合格にしない。シナリオ PR では expect による検査失敗だけを反転し、単なる exit 1 を合格にしない。完了済みの対象は常に回帰として成功が必要。シナリオをまだ導入していない main の回帰対象なしは、対象外0グループとして記録する。
 
@@ -175,6 +184,6 @@ Issue の状態やラベルの変更だけでは既存 PR を再判定しない�
 | 重 | 依存（`package.json`・`pnpm-lock.yaml` など） |
 | 聖域 | `infra/`・秘密情報・認証・AGENTS.md・CI・`tests/scenarios/`・`docs/factory/` |
 
-複数区分に該当する変更は重い側で扱い、`docs/factory/` は `docs/` の一部でも聖域とする。パス判定の成功は秘密情報の保存許可ではなく、その扱いは AGENTS.md に従う。
+複数区分に該当する変更は重い側で扱い、`docs/factory/` は `docs/` の一部でも聖域とする。factory PR のシナリオ免除で許可する工場の単体テスト4ファイル（[合格シナリオの実行](#合格シナリオの実行issue-47)）は区分を変えず「中」とする。パス判定の成功は秘密情報の保存許可ではなく、その扱いは AGENTS.md に従う。
 
 当面は全区分で人がマージし、聖域は人のレビュー・承認を必須とする。この設計書と AGENTS.md の変更には人（大野）の承認が必要。実績を見て軽・中の自動マージへ移す方針だが、基準は未決で、重・聖域の自動マージは v0.1 では定めない。
