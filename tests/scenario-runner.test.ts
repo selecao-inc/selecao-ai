@@ -3,9 +3,10 @@ import { mkdtemp, mkdir, writeFile, symlink, rm } from "node:fs/promises";
 import { readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
-import { lightOnly, selectScenarios, judgeReports, verifiedDeployment, deploymentOrigin,
+import { lightOnly, selectScenarios, judgeReports, verifiedDeployment,
   sanctuaryOnly, SANCTUARY_PATHS, judgeGroup, discover, findDeployment, ApiError, RunFailure, runFailureMessage,
   type Issue, type Scenario, type Report, type Group, type Result } from "@/.github/scripts/scenario-runner.mts";
+import { deploymentOrigin } from "@/.github/scripts/deployment-origin.mts";
 import { bypassHeaders } from "@/tests/scenarios/preview.mts";
 import type { GuardInput } from "@/.github/scripts/pr-guard.mts";
 

@@ -3,6 +3,7 @@ import { readFile, writeFile, readdir, mkdir, copyFile, lstat } from "node:fs/pr
 import { resolve, relative, dirname } from "node:path";
 import { pathToFileURL } from "node:url";
 import { spawnSync } from "node:child_process";
+import { deploymentOrigin } from "./deployment-origin.mts";
 import { checkPullRequest, listChangedFiles, scenarioTargets, type GuardInput, type IssueLookup } from "./pr-guard.mts";
 
 export type Issue = Extract<IssueLookup, { ok: true }> & { reason: string | null };
@@ -120,15 +121,6 @@ export function judgeGroup(group: Group, results: Result[]): boolean {
   const expected = new Set(group.scenarios.map((s) => s.engine));
   return reports.length === expected.size && new Set(reports.map((r) => r.engine)).size === expected.size &&
     reports.every((r) => expected.has(r.engine)) && judgeReports(reports, group.mode);
-}
-
-export function deploymentOrigin(url: string): string {
-  const u = new URL(url);
-  if (u.protocol !== "https:" || u.username || u.password || u.port ||
-      !/^[a-z0-9-]+\.vercel\.app$/.test(u.hostname) || u.pathname !== "/" || u.search || u.hash) {
-    throw new Error("deployment URL が不正です");
-  }
-  return u.origin;
 }
 
 export async function discover(root: string): Promise<Scenario[]> {
