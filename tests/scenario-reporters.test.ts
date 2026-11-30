@@ -15,16 +15,15 @@ function fixture(engine: "vitest" | "preview", name: string, code: string, share
   const scenarios = resolve(dir, "tests/scenarios");
   mkdirSync(resolve(scenarios, "issue-99999"), { recursive: true });
   symlinkSync(resolve(harness, "node_modules"), resolve(dir, "node_modules"), "dir");
-  writeFileSync(resolve(dir, "package.json"), '{"type":"module"}');
+  // 実リポジトリと同じく type: module を指定せず、Playwright の CommonJS 変換で検証する。
+  writeFileSync(resolve(dir, "package.json"), "{}");
   for (const file of [`${engine}.config.mts`, `${engine}-reporter.mts`]) {
     copyFileSync(resolve(harness, "tests/scenarios", file), resolve(scenarios, file));
   }
   if (engine === "preview") {
     copyFileSync(resolve(harness, "tests/scenarios/preview.mts"), resolve(scenarios, "preview.mts"));
     mkdirSync(resolve(dir, ".github/scripts"), { recursive: true });
-    for (const script of ["scenario-runner.mts", "pr-guard.mts"]) {
-      copyFileSync(resolve(harness, ".github/scripts", script), resolve(dir, ".github/scripts", script));
-    }
+    copyFileSync(resolve(harness, ".github/scripts/deployment-origin.mts"), resolve(dir, ".github/scripts/deployment-origin.mts"));
   }
   const file = resolve(scenarios, `issue-99999/a.scenario.${engine === "vitest" ? "test" : "spec"}.ts`);
   writeFileSync(file, `import { test, expect } from '${engine === "vitest" ? "vitest" : shared ? "../preview.mts" : "@playwright/test"}';\n${code}`);
@@ -40,6 +39,8 @@ function fixture(engine: "vitest" | "preview", name: string, code: string, share
 describe.each(["vitest", "preview"] as const)("%s の実 reporter", (engine) => {
   it("成功をシナリオ PR の合格に反転しない", () => {
     const r = fixture(engine, "success", "test('ok', () => { expect(1).toBe(1); });");
+    expect(r.report.planned).toBe(1);
+    expect(r.report.tests.map((t) => t.status)).toEqual(["passed"]);
     expect(r.exit).toBe(0);
     expect(judgeReports([r], "pass")).toBe(true);
     expect(judgeReports([r], "fail")).toBe(false);
