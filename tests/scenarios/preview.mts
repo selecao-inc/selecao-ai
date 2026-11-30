@@ -1,5 +1,5 @@
 import { test as base, expect, type BrowserContext } from "@playwright/test";
-import { deploymentOrigin } from "../../.github/scripts/scenario-runner.mts";
+import { deploymentOrigin } from "../../.github/scripts/deployment-origin.mts";
 
 export function bypassHeaders(url: string, origin: string, headers: Record<string, string>, secret: string) {
   const safe = Object.fromEntries(Object.entries(headers).filter(([name]) =>

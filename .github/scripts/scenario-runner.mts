@@ -3,6 +3,7 @@ import { readFile, writeFile, readdir, mkdir, copyFile, lstat } from "node:fs/pr
 import { resolve, relative, dirname } from "node:path";
 import { pathToFileURL } from "node:url";
 import { spawnSync } from "node:child_process";
+import { deploymentOrigin } from "./deployment-origin.mts";
 import { checkPullRequest, listChangedFiles, scenarioTargets, type GuardInput, type IssueLookup } from "./pr-guard.mts";
 
 export type Issue = Extract<IssueLookup, { ok: true }> & { reason: string | null };
@@ -27,6 +28,19 @@ export function sanctuaryOnly(paths: string[]): boolean {
   return paths.length > 0 && paths.every((p) => SANCTUARY_PATHS.some((s) => s.endsWith("/") ? p.startsWith(s) : p === s));
 }
 
+// factory の PR で対象 Issue のシナリオ要求を免除できる、工場本体に対応する単体テスト（Issue #81）。
+// 聖域・CODEOWNERS・pr-guard の範囲とは別の、シナリオ免除専用の許可リスト。
+// tests/ 全体や glob にすると製品テストの変更まで免除されるため、既存ファイルを完全一致で列挙する。
+export const FACTORY_EXEMPT_TESTS = [
+  "tests/pr-guard.test.ts",
+  "tests/scenario-runner.test.ts",
+  "tests/scenario-reporters.test.ts",
+  "tests/scenario-bypass.test.ts",
+];
+export function factoryExemptOnly(paths: string[]): boolean {
+  return paths.length > 0 && paths.every((p) => sanctuaryOnly([p]) || FACTORY_EXEMPT_TESTS.includes(p));
+}
+
 export async function selectScenarios(
   sha: string, scenarios: Scenario[], getIssue: (n: number) => Promise<Issue>, pr?: GuardInput,
   options: { baseScenarios?: Scenario[]; removedFiles?: string[] } = {},
@@ -46,13 +60,13 @@ export async function selectScenarios(
   if (pr) {
     const guard = await checkPullRequest(pr, lookup);
     if (guard.status === "fail") throw new Error(guard.errors.join("\n"));
-    if (guard.status === "skipped" || (guard.kind === "factory" && sanctuaryOnly(pr.changedFiles))) {
+    if (guard.status === "skipped" || (guard.kind === "factory" && factoryExemptOnly(pr.changedFiles))) {
       // 免除するのは対象 Issue の要求だけ。completed の回帰は必ず下の選択処理へ進める。
       plan.targetExempt = true;
       plan.skipped.push(guard.status === "skipped" ? "Dependabot: 対象 Issue の要求を免除（回帰は実行）" :
-        "factory・全変更が聖域: 対象 Issue の要求を免除（回帰は実行）");
+        "factory・全変更が聖域か工場の単体テスト: 対象 Issue の要求を免除（回帰は実行）");
     } else {
-      if (guard.kind === "factory") plan.skipped.push("factory・聖域外の変更あり: 実装 PR と同じ検査");
+      if (guard.kind === "factory") plan.skipped.push("factory・聖域と工場の単体テスト以外の変更あり: 実装 PR と同じ検査");
       target = guard.kind === "scenario" ? scenarioTargets((await lookup(guard.issue)).body)[0] : guard.issue;
       mode = guard.kind === "scenario" ? "fail" : "pass";
     }
@@ -120,15 +134,6 @@ export function judgeGroup(group: Group, results: Result[]): boolean {
   const expected = new Set(group.scenarios.map((s) => s.engine));
   return reports.length === expected.size && new Set(reports.map((r) => r.engine)).size === expected.size &&
     reports.every((r) => expected.has(r.engine)) && judgeReports(reports, group.mode);
-}
-
-export function deploymentOrigin(url: string): string {
-  const u = new URL(url);
-  if (u.protocol !== "https:" || u.username || u.password || u.port ||
-      !/^[a-z0-9-]+\.vercel\.app$/.test(u.hostname) || u.pathname !== "/" || u.search || u.hash) {
-    throw new Error("deployment URL が不正です");
-  }
-  return u.origin;
 }
 
 export async function discover(root: string): Promise<Scenario[]> {
