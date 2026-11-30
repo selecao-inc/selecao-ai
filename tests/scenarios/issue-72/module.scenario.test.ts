@@ -1,4 +1,7 @@
-// #47 受け入れ確認 1c: 何も検査しない（常に成功）Vitest 型。拒否されるはず（マージ禁止）。
-import { test } from "vitest";
+// #47 受け入れ確認 1d: 存在しないモジュールの import（収集エラー）Vitest 型。拒否されるはず（マージ禁止）。
+import { test, expect } from "vitest";
+import { missing } from "./does-not-exist";
 
-test("何も検査しない", () => {});
+test("存在しないモジュールを使う", () => {
+  expect(missing).toBe(true);
+});
