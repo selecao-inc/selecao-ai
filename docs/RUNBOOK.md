@@ -52,7 +52,7 @@ pbcopy < /dev/null
 
 導入と検証:
 
-- ローカルの通常検証は実鍵なしでも通せる。factory のラベルだけでは対象外にせず、全差分が CODEOWNERS の聖域の場合だけ対象 Issue の要求を免除する。聖域外が混ざれば実装 PR と同じ検査となり、factory / Dependabot でも completed の両型の回帰は必ず実行する。
+- ローカルの通常検証は実鍵なしでも通せる。factory のラベルだけでは対象外にせず、全変更パスとリネーム元が CODEOWNERS の聖域か、`FACTORY_EXEMPT_TESTS` に完全一致で列挙した工場本体の単体テスト4ファイルに収まる場合だけ対象 Issue の要求を免除する。`tests/` 全体や glob は許可しない。詳細と4ファイルの一覧は [合格シナリオの実行](factory/verification.md#合格シナリオの実行issue-47) を参照する。それ以外が混ざれば実装 PR と同じ検査（軽だけの差分には対象シナリオ0件の例外を適用）となり、factory / Dependabot でも completed の両型の回帰は必ず実行する。
 - 導入時専用 bootstrap は削除した。#69 の base には runner がまだ無いため、新しい `scenarios` はこの導入 PR 自体では実行不能となる。導入前の必須チェック `ci` / `pr-guard` と人の plan / diff レビューで導入を判断し、マージ後の main で runner の実行と HCP の必須化を確認する。以前の head の bootstrap 成功を、新しい版の受け入れ結果として流用しない。
 - main への導入後に workflow が利用できること、GitHub 必須欄に `ci` / `pr-guard` / `scenarios` があること、HCP の反映を確認する。定義だけで必須化済みとは報告しない。
 - 鍵の登録・反映後、承認されたテスト用 Issue / PR で、検査失敗の反転、共通 fixture 未使用・常時成功・0件・起動エラー・timeout の拒否、同じ SHA の Preview 実アクセスと SHA 不一致・欠落拒否、軽の例外、factory + app/ の対象シナリオ要求、factory / Dependabot で両型の completed 回帰を実行することを確認する。head SHA・Actions run・exit code・件数を記録し、テスト PR はマージせず閉じる。
