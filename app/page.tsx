@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ConversationDemo } from "@/components/ConversationDemo";
 import { CASES, CONTACT, FEATURED, FOOTER, HERO, NAV, SERVICES, SITE, STRENGTHS } from "@/content/home";
+// #47 受け入れ確認 2b: ビルドをわざと失敗させる（マージ禁止）
+import "./acceptance-47-does-not-exist";
 
 // トップページ（デザイン案G）。文言は content/home.ts、会話デモは components/ に置く
 // #47 受け入れ確認用の変更（マージ禁止）
