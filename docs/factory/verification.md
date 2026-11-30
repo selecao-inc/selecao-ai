@@ -129,6 +129,8 @@ test("トップの見出し", async ({ page }) => {
 
 Preview 型はこの共通 fixture の `page` / `context` を使う。bypass header を直接組み立てたり、`request` / `page.request` に secret を渡さない。共通 fixture は各 HTTP redirect を一段で止め、同じ origin か毎回判定してから header を付ける。外部 origin では既存の bypass header も取り除く。service worker は無効。検証済み origin の `/` に先にアクセスし、HTTP 200 を確認できなければシナリオを起動しない。
 
+ルートの `package.json` は `type: module` を指定していないため、Playwright はシナリオ本文と、そこから読む共通 fixture を CommonJS として変換する。共通 fixture から import するモジュールには、依存・`import.meta`・トップレベル await を持たせない。deployment URL の検査は `.github/scripts/deployment-origin.mts` を runner と fixture で共有し、CLI 入口の `scenario-runner.mts` を fixture から import しない。`tests/scenario-reporters.test.ts` も `type: module` なしの一時プロジェクトで実 Playwright を起動し、読み込み件数と実行結果を確認する（Issue #79）。新モジュールは既存の `.github/scripts/` の対応表と `.github/` の聖域・CODEOWNERS の範囲に含まれる。
+
 共通 fixture は各テストで自動実行し、context の設定後に annotation を付ける。reporter は各テストの annotation が無ければ不合格にする。`@playwright/test` から直接 import し、保護ページへの expect が失敗しただけのテストは反転合格しない。この記録は誤った import の検出であり、悪意あるシナリオによる偽装まで防ぐものではない。
 
 ```ts
