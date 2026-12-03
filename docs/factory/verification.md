@@ -74,7 +74,7 @@ Dependabot（作成者 `dependabot[bot]`）の PR は判定の対象外として
 
 変更ファイルの一覧は GitHub API の上限（3,000 件）で打ち切られるため、PR 情報の変更ファイル数と取得した件数が合わなければ、未検査のファイルが残るとして失敗させる。
 
-上記以外のパスでも、聖域（[4. 危険度と承認](#4-危険度と承認)）は CODEOWNERS の承認が必要。シナリオ実行の設定（#47 で追加するもの）を対応表に足す場合は、#47 で同じ表を更新する。
+上記以外のパスでも、聖域（[4. 危険度と承認](#4-危険度と承認)）は、同節の `implementation-status.md` の例外を除き CODEOWNERS の承認が必要。シナリオ実行の設定（#47 で追加するもの）を対応表に足す場合は、#47 で同じ表を更新する。
 
 #### この判定の限界
 
@@ -96,7 +96,7 @@ Dependabot（作成者 `dependabot[bot]`）の PR は判定の対象外として
 
 大野決定（2026-11-27）: 必要な `issue-N/` の実行可能シナリオが0件なら失敗。ただし実装 PR の差分が `content/` と `docs/`（`docs/factory/` を除く）のみなら、その対象の0件を例外成功にする。既存シナリオと完了済み Issue の回帰は省略しない。判定は全変更パスとリネーム元から行い、空の差分・混在・ラベルや本文による申告では例外を認めない。
 
-同日の追加決定: factory の免除も全差分とリネーム元から判定する。聖域は CODEOWNERS の `.github/`・`tests/scenarios/`・`infra/`・`docs/factory/`・ルート `AGENTS.md`・`vitest.config.mts` と一致させ、定義のずれをテストで検出する。`app/`、`package.json`、通常のテスト、`docs/RUNBOOK.md` などが1つでも混ざれば対象 Issue のシナリオを要求する（軽だけの差分には同じ0件例外を適用）。factory と Dependabot の早期 return で回帰を省略しない。
+同日の追加決定: factory の免除も全差分とリネーム元から判定する。聖域は CODEOWNERS の `.github/`・`tests/scenarios/`・`infra/`・`docs/factory/`・ルート `AGENTS.md`・`vitest.config.mts` の所有パスと一致させ、定義のずれをテストで検出する。Issue #100 の `implementation-status.md` の所有者なしの例外は承認だけに適用し、シナリオ判定の聖域パスは変えない。`app/`、`package.json`、通常のテスト、`docs/RUNBOOK.md` などが1つでも混ざれば対象 Issue のシナリオを要求する（軽だけの差分には同じ0件例外を適用）。factory と Dependabot の早期 return で回帰を省略しない。
 
 2026-11-30 の追加決定（Issue #81、大野承認）: 工場本体と対応する単体テストを同じ factory PR で直せるよう、シナリオ免除の許可パスに次の既存ファイルを完全一致で加える（`FACTORY_EXEMPT_TESTS`）。`tests/` 全体や glob は許可しない。
 
@@ -186,7 +186,7 @@ Issue の状態やラベルの変更だけでは既存 PR を再判定しない�
 | 重 | 依存（`package.json`・`pnpm-lock.yaml` など） |
 | 聖域 | `infra/`・秘密情報・認証・AGENTS.md・CI・`tests/scenarios/`・`docs/factory/` |
 
-複数区分に該当する変更は重い側で扱い、`docs/factory/` は `docs/` の一部でも聖域とする。factory PR のシナリオ免除で許可する工場の単体テスト4ファイル（[合格シナリオの実行](#合格シナリオの実行issue-47)）は区分を変えず「中」とする。パス判定の成功は秘密情報の保存許可ではなく、その扱いは AGENTS.md に従う。
+複数区分に該当する変更は重い側で扱い、`docs/factory/` は `docs/` の一部でも聖域とする。ただし `docs/factory/implementation-status.md` だけに事実を記録する変更は聖域の承認を不要とし、内容が B・C に当たらなければ A とする（2026-12-04、大野決定、Issue #100）。CODEOWNERS はファイル単位なので、このファイルでルール・判定を変える場合は引き続き C として人の判断を待つ。ほかの `docs/factory/`・`AGENTS.md`・`.github/`・`infra/`・`vitest.config.mts`・`tests/scenarios/` の承認は残す。factory PR のシナリオ免除で許可する工場の単体テスト4ファイル（[合格シナリオの実行](#合格シナリオの実行issue-47)）は区分を変えず「中」とする。パス判定の成功は秘密情報の保存許可ではなく、その扱いは AGENTS.md に従う。
 
 ### マージの区分（2026-12-04、大野決定、Issue #96）
 
@@ -194,9 +194,13 @@ Issue の状態やラベルの変更だけでは既存 PR を再判定しない�
 
 | 区分 | このリポの対象 |
 |---|---|
-| A | 本番の表示や動作が変わらない `docs/`（聖域を除く）とテスト（`tests/scenarios/` を除く）だけの変更。パスが該当しても、内容が B・C に当たるものは除く |
-| C | `app/`・`components/`・`content/`・依存（Dependabot の PR と patch / minor 更新を含む）。main へのマージで本番に出るため。聖域と CODEOWNERS の対象、上のどちらにも挙げていないパスも C とする |
+| A | 本番の表示や動作が変わらない `docs/`（聖域を除く）とテスト（`tests/scenarios/` を除く）だけの変更、および `docs/factory/implementation-status.md` だけに事実を記録する変更。パスが該当しても、内容が B・C に当たるものは除く |
+| C | `app/`・`components/`・`content/`・依存（Dependabot の PR と patch / minor 更新を含む）。main へのマージで本番に出るため。上の事実記録の例外を除く聖域と CODEOWNERS の対象、上のどちらにも挙げていないパスも C とする |
 
 B はグローバルルールの定義のとおり。B と C の両方に当たる変更は C とし、B の独立レビュー2回も省略しない。
 
-C のマージは人が判断し、A・B・C のどれでも、聖域の人のレビュー・承認（CODEOWNERS）を弱めない。この設計書と AGENTS.md の変更には人（大野）の承認が必要。危険度の「軽」「中」は A を意味しない（例: `content/` は軽だが C）。
+B・C のマージは人が判断し、人が「マージして」と明示した後は実装担当がマージできる。条件がそろった最新 SHA への大野（`YusukeOhno16`）の Approve も明示を兼ねる。必要な独立レビュー・必須 CI・そのほかの条件がすべて最新 SHA で確認済みであること、Approve 後に新しいコミットが入ったら原則として再び人に渡すこと、保留・修正の指示を優先すること、AI は人の名義で Approve しないことを含め、グローバルの「マージの境界線」の流れ4に従う（Issue #100）。
+
+ただし、main の取り込みだけで、PR の差分（ベースとの差分のパッチ全文）が Approve 時と完全に一致し、別の AI が新 SHA で一致を再確認して PR に記録し、新 SHA の必須 CI が成功したときは、前の Approve を引き継ぐ。コンフリクトの解消など、内容が1行でも変われば引き継がない（2026-12-04、大野追加決定、Issue #100）。
+
+A・B・C のどれでも、上記の事実記録の例外を除き、聖域の人のレビュー・承認（CODEOWNERS）を弱めない。この設計書の規則と AGENTS.md の変更には人（大野）の承認が必要。危険度の「軽」「中」は A を意味しない（例: `content/` は軽だが C）。

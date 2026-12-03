@@ -128,10 +128,18 @@ describe("Issue の状態とシナリオ対象", () => {
 });
 
 describe("factory の聖域と CODEOWNERS", () => {
-  it("判定に使う全パスが CODEOWNERS の対象と一致", () => {
-    const paths = readFileSync(".github/CODEOWNERS", "utf8").trim().split("\n")
-      .filter((line) => line && !line.startsWith("#")).map((line) => line.split(/\s+/)[0].slice(1));
-    expect([...SANCTUARY_PATHS].sort()).toEqual(paths.sort());
+  it("所有パスは聖域と一致し、承認の例外は implementation-status.md だけ", () => {
+    const rules = readFileSync(".github/CODEOWNERS", "utf8").trim().split("\n")
+      .map((line) => line.trim()).filter((line) => line && !line.startsWith("#"))
+      .map((line) => line.split(/\s+/));
+    const owned = rules.filter(([, owner]) => owner);
+    expect(owned.map(([path]) => path.slice(1)).sort()).toEqual([...SANCTUARY_PATHS].sort());
+    expect(owned.every(([, ...owners]) => owners.length === 1 && owners[0] === "@YusukeOhno16")).toBe(true);
+    const exception = ["/docs/factory/implementation-status.md"];
+    expect(rules.filter(([, owner]) => !owner)).toEqual([exception]);
+    // CODEOWNERS は後勝ち。親ディレクトリの所有規則より後に例外が必要。
+    expect(rules.at(-1)).toEqual(exception);
+    expect(sanctuaryOnly([exception[0].slice(1)])).toBe(true);
   });
   it.each([
     [[".github/a", "tests/scenarios/issue-1/a.scenario.test.ts", "infra/main.tf", "docs/factory/a.md", "AGENTS.md", "vitest.config.mts"], true],

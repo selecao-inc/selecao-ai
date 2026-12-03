@@ -22,7 +22,8 @@ export function lightOnly(paths: string[]): boolean {
     p.startsWith("content/") || (p.startsWith("docs/") && !p.startsWith("docs/factory/")));
 }
 
-// CODEOWNERS の対象と一致させる（単体テストで定義のずれを検出する）。
+// CODEOWNERS の所有パスと一致させる（単体テストで定義のずれを検出する）。
+// implementation-status.md の所有者なしの例外は承認だけに適用し、シナリオ判定は変えない（Issue #100）。
 export const SANCTUARY_PATHS = [".github/", "tests/scenarios/", "infra/", "docs/factory/", "AGENTS.md", "vitest.config.mts"];
 export function sanctuaryOnly(paths: string[]): boolean {
   return paths.length > 0 && paths.every((p) => SANCTUARY_PATHS.some((s) => s.endsWith("/") ? p.startsWith(s) : p === s));
