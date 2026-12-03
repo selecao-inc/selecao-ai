@@ -34,7 +34,13 @@ export function prepareTerraform(subject: string, binary: string): { root: strin
       throw new Error("Terraform の固定版と一致しません");
     }
     const infra = resolve(subject, "infra");
-    for (const name of readdirSync(infra).filter((n) => n.endsWith(".tf") || n === ".terraform.lock.hcl")) {
+    const names = readdirSync(infra);
+    // Terraform が自動読込する入力を落とすと、実構成と異なる plan を合格させてしまう。
+    // tfvars は秘密値を含み得るのでコピーせず、未対応の入力形式として明示的に止める。
+    if (names.some((n) => n.endsWith(".tf.json") || /^terraform\.tfvars(?:\.json)?$/.test(n) || /\.auto\.tfvars(?:\.json)?$/.test(n))) {
+      throw new Error("Terraform の JSON 構成・自動読込 tfvars は未対応です");
+    }
+    for (const name of names.filter((n) => n.endsWith(".tf") || n === ".terraform.lock.hcl")) {
       if (!lstatSync(join(infra, name)).isFile()) throw new Error("Terraform 入力には通常ファイルだけを使えます");
       copyFileSync(join(infra, name), join(root, name));
     }
@@ -93,6 +99,9 @@ export function evaluateTerraform(check: TerraformCheck): boolean {
   const binary = process.env.SCENARIO_TERRAFORM_BINARY;
   if (!prepared || !binary) throw new Error("Terraform の事前初期化が必要です");
   if (!check.conditions.length) throw new Error("Terraform の assertion が0件です");
+  if (check.expectFailures?.some((target) => target.startsWith("check."))) {
+    throw new Error("警告にとどまる check block は拒否の検査に使えません");
+  }
   const root = mkdtempSync(join(tmpdir(), "scenario-terraform-check-"));
   try {
     for (const name of readdirSync(prepared).filter((n) => n.endsWith(".tf") || n === ".terraform.lock.hcl" || n === "terraform.rc")) {

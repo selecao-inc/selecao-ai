@@ -56,7 +56,7 @@ function reportFixture(name: string, code: string) {
 }
 
 describe("実 Terraform と Vitest report", () => {
-  it("ダミー入力・sensitive を評価し、成功は反転しない", () => {
+  it("ダミー入力・provider schema の sensitive 属性を評価し、成功は反転しない", () => {
     expect(existsSync(join(prepared.root, "secrets.enc.yaml"))).toBe(false);
     expect(readFileSync(join(prepared.root, "versions.tf"), "utf8")).not.toContain("cloud {");
     const result = reportFixture("pass", `test('probe', () => {
@@ -102,6 +102,16 @@ describe("実 Terraform と Vitest report", () => {
     copyFileSync(resolve("infra/versions.tf"), join(subject, "infra/versions.tf"));
     writeFileSync(join(subject, "infra/broken.tf"), "invalid {");
     expect(() => prepareTerraform(subject, binary)).toThrow("初期化に失敗");
+  });
+  it.each(["zz_override.tf.json", "terraform.tfvars", "terraform.tfvars.json", "x.auto.tfvars", "x.auto.tfvars.json"])(
+    "%s を落として実構成と違う評価をせず、Error にする", (file) => {
+      const subject = join(root, `unsupported-${file}`);
+      mkdirSync(join(subject, "infra"), { recursive: true });
+      writeFileSync(join(subject, "infra", file), "{}");
+      expect(() => prepareTerraform(subject, binary)).toThrow("未対応");
+    });
+  it("check block の警告を入力拒否と見なさない", () => {
+    expect(() => evaluateTerraform({ data, conditions: ["var.probe == 1"], expectFailures: ["check.warning_only"] })).toThrow("check block");
   });
 });
 
