@@ -78,7 +78,10 @@ async function expectRejected(content: Content, source: string) {
     const dir = await contentDir({ [`${kind}/good-file.md`]: good, [`${kind}/target-file.md`]: source });
     await expectContentError(content, list(content, kind, dir), ["target-file.md"], source);
     if (kind === "services") {
-      await expectContentError(content, content.getService("good", { contentDir: dir }), ["target-file.md"], source);
+      // 不在の ID でも、null を返す前に全ファイルを検証する。
+      for (const id of ["good", "missing"]) {
+        await expectContentError(content, content.getService(id, { contentDir: dir }), ["target-file.md"], source);
+      }
     }
   }
 }
@@ -97,6 +100,20 @@ test("公開データだけを順序どおりに返す", async () => {
     expect(items.map((item) => item.id)).toEqual(["first", "second-2", "third"]);
     expect(items[1]).toMatchObject({ title: "二番目", summary: "二番目の要約", order: 2, published: true });
     expect(items[1].bodyMarkdown.trim()).toBe("二番目の**本文**");
+    // 人が書く形の YAML（引用符なし・単一引用符・複数行）も読める。
+    const yaml = [
+      "---", "# 編集メモ", "id: target", "title: 引用符なしの題名", "summary: |-", "  1行目", "  2行目",
+      "order: 1", "published: true", "---", "", "## 見出し", "", "本文", "",
+    ].join("\n");
+    const yamlDir = await contentDir({
+      [`${kind}/a.md`]: yaml,
+      [`${kind}/b.md`]: yaml.replace("id: target", "id: 'quoted'").replace("引用符なしの題名", "'題名: It''s'")
+        .replace("summary: |-", "summary: >-").replace("order: 1", "order: 2"),
+    });
+    const [plain, quoted] = await list(content, kind, yamlDir);
+    expect(plain).toMatchObject({ id: "target", title: "引用符なしの題名", summary: "1行目\n2行目", order: 1, published: true });
+    expect(plain.bodyMarkdown.trim()).toBe("## 見出し\n\n本文");
+    expect(quoted).toMatchObject({ id: "quoted", title: "題名: It's", summary: "1行目 2行目", order: 2 });
     // 他方の種類へ混ざらない。
     expect(await list(content, kind === "services" ? "cases" : "services", dir)).toEqual([]);
     if (kind === "services") {
