@@ -48,7 +48,7 @@ pbcopy < /dev/null
 ```
 
 6. `git diff -- infra/secrets.enc.yaml` で新しい値が `ENC[...]` であること、既存キーを削除していないことを確認する。復号値をログへ出す `sops -d` は使わない。予約キー以外の意図しない変更があれば停止する。暗号化ファイルの変更も PR 経由で反映する。
-7. HCP plan は Actions secret と Dependabot secret が各1件（計2 resource、値は非表示）で、同じ予約キーから渡ることを確認する。同名の `vercel_project_environment_variable` を作らず、既存 Vercel 環境変数を削除・置換しないことも確認する。`git_provider_options` の差分が `create_deployments` だけであることを見て、人が承認・マージして HCP apply の成功を確認する。手元で apply しない。
+7. HCP plan は Actions secret と Dependabot secret が各1件（計2 resource、値は非表示）で、同じ予約キーから渡ることを確認する。同名の `vercel_project_environment_variable` を作らず、既存 Vercel 環境変数を削除・置換しないことも確認する。`git_provider_options` の差分が `create_deployments` だけであることを人が見て承認し、[マージの区分](factory/verification.md#マージの区分2026-12-04大野決定issue-96)に従ってマージして HCP apply の成功を確認する。手元で apply しない。
 
 導入と検証:
 
@@ -156,13 +156,13 @@ https://github.com/selecao-inc/selecao-ai/issues/47#issuecomment-7281684651
 - 同じ SHA でない deployment を使ったときの拒否。単体テストの範囲で、実 PR では作れない。
 - fork PR。
 
-`infra/github.tf` で既存の `selecao-inc/selecao-ai` を import し、main を保護する。PR 必須・必須チェック `ci` と `pr-guard`（Issue #46。規則は [verification.md](factory/verification.md#pr-の識別と変更範囲の判定issue-46)）・通常の承認人数 0 人・聖域の CODEOWNERS 承認必須・管理者にも適用・force push / 削除禁止。マージ方法は Squash のみで、マージ後に作業ブランチを自動削除する。
+`infra/github.tf` で既存の `selecao-inc/selecao-ai` を import し、main を保護する。PR 必須・必須チェック `ci` と `pr-guard`（Issue #46。規則は [verification.md](factory/verification.md#pr-の識別と変更範囲の判定issue-46)）・通常の承認人数 0 人・聖域の CODEOWNERS 承認必須（例外は[聖域の承認](#聖域の承認issue-45)）・管理者にも適用・force push / 削除禁止。マージ方法は Squash のみで、マージ後に作業ブランチを自動削除する。
 
 `infra/` を変更していない [PR #20](https://github.com/selecao-inc/selecao-ai/pull/20)・[PR #21](https://github.com/selecao-inc/selecao-ai/pull/21) でも、`Terraform Cloud/selecao-inc/...` チェックが実行され、成功した（2026-10-21）。HCP の VCS トリガー設定は未確認で、全 PR での実行条件は確認できていないため、HCP Terraform のチェックは必須にしない。`infra/` の変更時は HCP の plan をレビューする。
 
 ### 聖域の承認（Issue #45）
 
-`.github/CODEOWNERS` は `/tests/scenarios/`・`/docs/factory/`・`/.github/`・`/infra/`・`/AGENTS.md` の所有者を `@YusukeOhno16` にする。CODEOWNERS 自体も `/.github/` に含まれる。Terraform は `require_code_owner_reviews = true` とし、`required_approving_review_count = 0`・`enforce_admins = true` を維持する。聖域以外の PR に一般の承認人数は要求しない。マージ操作は[マージの区分](factory/verification.md#マージの区分2026-12-04大野決定issue-96)に従い、区分 A 以外は人が行う。
+`.github/CODEOWNERS` は `/tests/scenarios/`・`/docs/factory/`・`/.github/`・`/infra/`・`/AGENTS.md`・`/vitest.config.mts` の所有者を `@YusukeOhno16` にする。例外として `/docs/factory/implementation-status.md` だけは所有者なしとし、CODEOWNERS の承認の対象から外す（Issue #100。このファイルでも、ルール・判定を変える場合は区分 C として人の判断を待つ）。CODEOWNERS 自体も `/.github/` に含まれる。Terraform は `require_code_owner_reviews = true` とし、`required_approving_review_count = 0`・`enforce_admins = true` を維持する。聖域以外の PR に一般の承認人数は要求しない。マージ操作は[マージの区分](factory/verification.md#マージの区分2026-12-04大野決定issue-96)に従う。区分 A は実装担当が行い、B・C は人が判断し、人の明示の後は実装担当も行える。Approve を明示として扱う条件も同節に従う（Issue #100）。
 
 2026-11-16、PR #53 が main に入り、HCP 反映・受け入れ確認 1〜4 を完了した。main の対象 SHA は `9590faae80f2b16267085a7662da826731dc77cd`。大野の HCP セッションで Claude が run `run-d9qDqMEyRzNDvK9f` の **Applied** を確認した（大野から共有された確認結果）。同じ確認で API から取得した main の保護は `require_code_owner_reviews=true`・`required_approving_review_count=0`・`enforce_admins=true`・`contexts=[ci]`。ローカル apply は実行していない。
 
@@ -487,7 +487,7 @@ git diff -- infra/secrets.enc.yaml
 
 1. `AGENTS.md` の検証コマンドをすべて実行する。`infra/README.md` の fmt / init（backend 無効）/ validate も実施する。これらの成功だけでは復号・投入の成功とは扱わない。
 2. PR で HCP の対象 commit の plan を確認する。追加なら対象キーの作成、削除なら対象キーの削除だけであることを確認し、秘密値をログ・本文に出さない。値は sensitive だが Terraform state に残るため閲覧権限を絞る。
-3. 人間が plan を承認してマージする。HCP の apply 成功と Vercel 側の対象環境・キー名を確認する。管理対象を Vercel の画面で直接編集しない。
+3. 人間が plan を承認し、[マージの区分](factory/verification.md#マージの区分2026-12-04大野決定issue-96)に従ってマージする。HCP の apply 成功と Vercel 側の対象環境・キー名を確認する。管理対象を Vercel の画面で直接編集しない。
 4. [Vercel の環境変数](https://vercel.com/docs/environment-variables)の変更は既存デプロイに反映されず、新しいデプロイから有効になる。HCP の apply と同じ main push のビルドの順序に依存せず、apply 完了後に main の対象 commit を Redeploy し、Preview も利用するなら新しいデプロイで確認する。
 5. 画面・必要な機能を確認し、対象 SHA・HCP run・デプロイ・pass/fail を PR に記録する。古いデプロイは値を保持し得るため、環境変数削除をトークン失効の代わりにしない。失効が必要なら依存先を確認して人間が行う。
 
@@ -512,7 +512,7 @@ DNS の設定値・メール用の保護対象は [DNS（お名前.com）](#dns�
 1. 新ドメインの管理権限と DNS 管理先、正規 URL、旧 URL の維持期間・転送要否を人間と決める。レジストラ移管や NS 変更はこの手順に含めない。
 2. PR で `infra/main.tf` のドメイン定義を更新する。既存の apex / www を一度に置換すると旧ドメインの削除を伴い得るため、移行中は新旧を併存させる定義にする。www の 308 転送先も確認し、plan で意図しない削除を止める。
 3. コード・文書の旧 URL を検索し、必要な参照を同じ PR で更新する。現行の `app/layout.tsx` に固定のドメイン設定はない。`infra/github.tf` の homepage は Vercel の URL なので、変更要否を別途判断する。
-4. 人間が plan を承認してマージし、HCP の apply 成功後、Vercel Domains の案内どおりに新ドメインの DNS を人間が設定する。既存メール用レコードを保持する。
+4. 人間が plan を承認し、[マージの区分](factory/verification.md#マージの区分2026-12-04大野決定issue-96)に従ってマージし、HCP の apply 成功後、Vercel Domains の案内どおりに新ドメインの DNS を人間が設定する。既存メール用レコードを保持する。
 5. 新 apex / www の DNS・HTTPS・ページ・転送を DNS 節の確認方法で検証する。証明書と Domains の状態も確認して結果を記録する。
 6. 新ドメインでの確認後、旧 URL の転送を維持するか、合意した期間後に旧ドメインと Web 用 DNS を外すかを別 PR で実施する。問題があれば併存中の旧ドメインを維持し、修正 PR と必要な DNS の復元で戻す。
 
@@ -523,7 +523,7 @@ DNS の設定値・メール用の保護対象は [DNS（お名前.com）](#dns�
 1. 障害の対象 commit・デプロイ、直前の正常な本番デプロイを特定する。環境変数や外部サービスの変更も含むか確認する。
 2. 緊急の切戻しは人間が Vercel のプロジェクト `selecao-ai` → Deployments で正常な本番デプロイへの **Instant Rollback** を選ぶ。画面に表示される対象ドメインと利用可能な切戻し先を確認して実行する。契約プラン・権限・利用可能な履歴は今回未確認。
 3. 本番の HTTPS・表示・www 転送を確認する。過去のビルドを使うため、最新の環境変数を取り込む操作ではなく、DNS・Terraform・外部サービスも戻らない。
-4. main の原因変更を `git revert <原因のcommit>` した作業ブランチで修正 PR を作り、全検証後、人間がマージする。infra を含むコミットを機械的に revert せず、下記の plan レビューも行う。
+4. main の原因変更を `git revert <原因のcommit>` した作業ブランチで修正 PR を作り、全検証後、人間がマージを判断し、[マージの区分](factory/verification.md#マージの区分2026-12-04大野決定issue-96)に従ってマージする。infra を含むコミットを機械的に revert せず、下記の plan レビューも行う。
 5. Rollback 後は本番ドメインの自動割当が停止するため、修正版のデプロイを確認後、人間が **Undo Rollback** から修正版を選んで本番へ戻す。本番の再確認と自動割当の復旧を記録する。
 
 操作仕様は [Vercel Instant Rollback](https://vercel.com/docs/instant-rollback) を参照。Rollback できる履歴がない場合は、修正／revert PR からの新規デプロイで復旧する。
@@ -548,4 +548,4 @@ DNS の設定値・メール用の保護対象は [DNS（お名前.com）](#dns�
 | Terraform / provider | `infra/versions.tf` と `.terraform.lock.hcl`、fmt / validate、対象 commit の HCP plan を確認。Terraform 本体の版は HCP Workspace 設定との同期も必要で、人間と調整する |
 | セキュリティ修正 | 影響と緊急性を確認し、必要な更新を優先。セキュリティ・認証に関わる変更は人間レビューを通す |
 
-各 PR で `pnpm install --frozen-lockfile` / lint / typecheck / test / build の pass/fail を記録し、main の最新状態で必須 `ci` が成功してから人間がマージする。依存・構成を変える PR では関連 docs も更新する。不明な互換性は「要確認」として残し、根拠なしに承認しない。
+各 PR で `pnpm install --frozen-lockfile` / lint / typecheck / test / build の pass/fail を記録し、main の最新状態で必須 `ci` が成功してから人間がマージを判断し、[マージの区分](factory/verification.md#マージの区分2026-12-04大野決定issue-96)に従ってマージする。依存・構成を変える PR では関連 docs も更新する。不明な互換性は「要確認」として残し、根拠なしに承認しない。

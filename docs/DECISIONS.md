@@ -83,7 +83,16 @@
 - 影響：ADR-007・ADR-008 の「全 PR を人がマージする」は、区分 A に限りこの決定で置き換える。両 ADR のほかの決定は変えない。CODEOWNERS・ブランチ保護・CI は変えず、区分の判定は CI で強制しない。区分 A の対象を広げるかは人が別途判断する。
 - 根拠：[Issue #96](https://github.com/selecao-inc/selecao-ai/issues/96)、[Issue #97](https://github.com/selecao-inc/selecao-ai/issues/97)、[マージの区分](factory/verification.md#マージの区分2026-12-04大野決定issue-96)。
 
-## ADR-010: GA4 のタグを直接書き、測定 ID を SOPS の外で本番だけに設定する
+## ADR-010: 人の明示後の実装担当のマージと、事実記録の承認の例外を認める
+
+- 状態：採用済み（2026-12-04、大野決定。規則の改定は Issue #100・PR #101、本記録は Issue #102）
+- 背景：ADR-009 の後に、B・C を人が判断した後のマージ操作の担当、Approve の扱い、事実の記録だけの変更に求める承認を大野が決めた。
+- 決定：B・C は人の明示の後、実装担当がマージできる。条件がそろった最新 SHA への大野の Approve は明示を兼ねる。main の取り込みだけのときの Approve の引き継ぎを含む条件は[マージの区分](factory/verification.md#マージの区分2026-12-04大野決定issue-96)に従い、ここに複製しない。`docs/factory/implementation-status.md` だけに事実を記録する変更は、CODEOWNERS の承認を不要とする。
+- 理由：人の判断を残したまま、判断後のマージ操作と事実の記録にかかる人の手数を減らすため。
+- 影響：ADR-008 の「`docs/factory/` を CODEOWNERS で大野の所有にする」と、ADR-009 の「聖域は C」「CODEOWNERS は変えない」は、上の事実記録の例外に限りこの決定で置き換える。ADR-007・ADR-008 の「全 PR を人がマージする」は、B・C のマージ操作についてもこの決定で置き換え、マージの判断は人に残す。ほかの聖域の承認（`tests/scenarios/` を含む）とブランチ保護は変えない。
+- 根拠：[Issue #100](https://github.com/selecao-inc/selecao-ai/issues/100)、[Issue #102](https://github.com/selecao-inc/selecao-ai/issues/102)、[PR #101](https://github.com/selecao-inc/selecao-ai/pull/101)、`.github/CODEOWNERS`。
+
+## ADR-011: GA4 のタグを直接書き、測定 ID を SOPS の外で本番だけに設定する
 
 - 状態：方針（2026-12-03、大野決定。実装は Issue #91。反映は HCP の apply と Redeploy の後）
 - 背景：閲覧の計測を問い合わせ（#42）より先に始める。送る URL からはクエリとフラグメントを除く。
