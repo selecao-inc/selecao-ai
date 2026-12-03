@@ -49,3 +49,12 @@ resource "vercel_project_environment_variable" "secret" {
   target     = ["production", "preview"]
   sensitive  = true
 }
+
+# GA4 の測定 ID（selecao.ai のストリーム）。公開ページに出る値で秘密ではないため、SOPS に入れず本番だけに設定する
+resource "vercel_project_environment_variable" "ga4_measurement_id" {
+  project_id = vercel_project.site.id
+  key        = "GA4_MEASUREMENT_ID"
+  value      = "G-9P9TGLMHTH"
+  target     = ["production"]
+  sensitive  = false
+}

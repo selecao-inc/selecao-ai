@@ -31,7 +31,7 @@ test("会話デモは1つの画像として伝わる", () => {
   expect(screen.getByRole("img", { name: "相談と返信の例が自動で流れる画面" })).toBeTruthy();
 });
 
-test("フッターに4つのリンクがある", () => {
+test("フッターに5つのリンクがある", () => {
   render(<Home />);
   const footer = screen.getByRole("contentinfo");
   const links = within(footer).getAllByRole("link");
@@ -40,6 +40,7 @@ test("フッターに4つのリンクがある", () => {
     ["サービス", "#services"],
     ["会社概要", "#about"],
     ["お問い合わせ", "#contact"],
+    ["プライバシーポリシー", "/privacy"],
   ]);
   expect(within(footer).getByText("© SELECAO Inc.")).toBeTruthy();
 });

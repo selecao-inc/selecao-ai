@@ -82,3 +82,12 @@
 - 理由：本番に影響しない変更では人の手数を減らし、main へのマージで本番に出る変更と工場のルールでは人の判断を保つため。
 - 影響：ADR-007・ADR-008 の「全 PR を人がマージする」は、区分 A に限りこの決定で置き換える。両 ADR のほかの決定は変えない。CODEOWNERS・ブランチ保護・CI は変えず、区分の判定は CI で強制しない。区分 A の対象を広げるかは人が別途判断する。
 - 根拠：[Issue #96](https://github.com/selecao-inc/selecao-ai/issues/96)、[Issue #97](https://github.com/selecao-inc/selecao-ai/issues/97)、[マージの区分](factory/verification.md#マージの区分2026-12-04大野決定issue-96)。
+
+## ADR-010: GA4 のタグを直接書き、測定 ID を SOPS の外で本番だけに設定する
+
+- 状態：方針（2026-12-03、大野決定。実装は Issue #91。反映は HCP の apply と Redeploy の後）
+- 背景：閲覧の計測を問い合わせ（#42）より先に始める。送る URL からはクエリとフラグメントを除く。
+- 決定：`@next/third-parties` を使わず、スニペットを `components/GaTag.tsx` に書く。測定 ID は `infra/main.tf` に `production` だけの環境変数として書き、コードでも `VERCEL_ENV` を確かめる。#40（環境変数の分離）は待たない。
+- 理由：`@next/third-parties` の GoogleAnalytics は URL を除外できない。測定 ID は公開ページに出る値で、秘密ではない。
+- 影響：SOPS の値（`production` / `preview` の両方）と置き場所が分かれる。サイト内のリンクに `next/link` を使わない（[ARCHITECTURE](ARCHITECTURE.md#閲覧計測ga4issue-91)）。
+- 根拠：[Issue #91](https://github.com/selecao-inc/selecao-ai/issues/91)。

@@ -1,8 +1,8 @@
-import Link from "next/link";
 import { ConversationDemo } from "@/components/ConversationDemo";
 import { CASES, CONTACT, FEATURED, FOOTER, HERO, NAV, SERVICES, SITE, STRENGTHS } from "@/content/home";
 
 // トップページ（デザイン案G）。文言は content/home.ts、会話デモは components/ に置く
+// リンクはすべて <a> にする（理由は components/GaTag.tsx）
 const wrap = "px-8 sp:px-4";
 const inner = "mx-auto max-w-[1240px]";
 
@@ -10,10 +10,10 @@ export default function Home() {
   return (
     <>
       <header className={`${wrap} flex h-16 items-center justify-between gap-6`}>
-        <Link href="/" aria-label={`${SITE.name} トップ`} className="flex items-baseline gap-2.5">
+        <a href={SITE.home} aria-label={`${SITE.name} トップ`} className="flex items-baseline gap-2.5">
           <span className="text-[17px] font-bold tracking-[0.12em]">{SITE.name}</span>
           <span className="text-xs text-faint">{SITE.nameKana}</span>
-        </Link>
+        </a>
         <nav aria-label="メインメニュー" className="flex gap-7 text-sm sp:hidden">
           {NAV.map((item) => (
             <a key={item.href} href={item.href}>
@@ -152,9 +152,9 @@ export default function Home() {
             {FOOTER.menus.map((menu) => (
               <nav key={menu.label} aria-label={menu.label} className="flex flex-col text-sm">
                 {menu.links.map((link) => (
-                  <Link key={link.href} href={link.href} className="py-1.5">
+                  <a key={link.href} href={link.href} className="py-1.5">
                     {link.label}
-                  </Link>
+                  </a>
                 ))}
               </nav>
             ))}
