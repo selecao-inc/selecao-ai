@@ -149,7 +149,7 @@ Vitest 型は Preview から観測できない検査に限定する。上は書�
 
 通常の `pnpm test` はシナリオを除外するので、実装前の失敗シナリオが main の `ci` を壊さない。実行には base の Vitest 本体・`tests/scenarios/*config.mts` / reporter を使い、個別対象のファイルだけを CLI 引数で選ぶ。head の依存 install は `--ignore-scripts` で行い、`vitest` import も base に固定する。`.github/` と `tests/scenarios/` の共通部分の変更は factory PR に限る。
 
-`plan` は GitHub API の最新 PR / Issue と差分を取得し、Preview 型には対象 SHA・環境・Vercel bot の成功 deployment と status を照合した HTTPS の `*.vercel.app` origin を渡す。PR 本文の URL、別 SHA、任意ドメイン、URL 内の認証・パス・クエリは受け付けない。Preview が未作成なら10秒間隔で最大60回取得し、取得不能なら失敗。待機中の HTTP 5xx だけは次の試行へ進め、401/403 などは即座に失敗させる。main は同じ SHA の production deployment を使う。GitHub の deployments 投稿が無効なら成功へ代替せず失敗する。実データの環境名の確認は HCP 反映後の受け入れに残す。
+`plan` は GitHub API の最新 PR / Issue と差分を取得し、Preview 型には対象 SHA・環境・Vercel bot の成功 deployment と status を照合した HTTPS の `*.vercel.app` origin を渡す。PR 本文の URL、別 SHA、任意ドメイン、URL 内の認証・パス・クエリは受け付けない。Preview が未作成なら10秒間隔で最大60回取得し、取得不能なら失敗。待機中の HTTP 5xx だけは次の試行へ進め、401/403 などは即座に失敗させる。main は同じ SHA の production deployment を使う。GitHub の deployments 投稿が無効なら成功へ代替せず失敗する。実データの環境名は、2026-11-30 の受け入れ確認で、Preview は `Preview`、main は `Production` と確認した（[RUNBOOK](../RUNBOOK.md#受け入れ確認の結果2026-11-30)）。
 
 `plan` と最終集約は base 側の runner を使う。導入専用 bootstrap は設けない。base に runner が無い導入 PR では新しい `scenarios` は実行不能だが、導入前にはまだ必須チェックではない。人が既存の必須チェックと plan を確認して導入し、main の新しい runner で回帰と必須化を確認する。runner / workflow の改変は別の base 側 `pr-guard` の必須チェックでも拒否する。実装・回帰のシナリオ本文は base を使い、シナリオ PR の検査対象だけ head を使う。Vitest 実行 job は対象 head の依存・コードを扱うが secrets は渡さない。Preview 実行 job は base の依存・設定・reporter と、選択した `issue-N/` だけを使い、head の install を実行しない。
 
