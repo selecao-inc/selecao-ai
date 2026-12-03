@@ -12,11 +12,11 @@
 
 予約キーは **`GITHUB_ACTIONS_VERCEL_AUTOMATION_BYPASS_SECRET`**（トップレベルの文字列）。既存のフラットなアプリ用キーは変更しない。この1キーだけを Vercel の環境変数作成から除き、Actions と Dependabot の両 secret store に同名 `VERCEL_AUTOMATION_BYPASS_SECRET` として渡す。SOPS ファイルを分割したり、既存キーをネストへ移動しない。未登録なら両 resource は0件。空文字を登録した場合は plan/apply の precondition で失敗する。
 
-2026-11-27、大野からの完了報告を Codex が記録: HCP 用 fine-grained token `hcp-terraform-selecao-ai` に Secrets: Read and write を追加済み。Administration RW・Contents RO・Metadata RO は維持。Vercel でメモ `GitHub Actions scenario runner (#47)` の bypass を発行し、selecao-ai にはこれ1件だけで、以前の bypass は存在しない。この鍵が最初の bypass として deployment のシステム環境変数にもなる。Claude が上記予約キーへ SOPS で保存し、クリップボードを消去済み（外部設定と消去の実施は大野・Claude からの共有情報で、Codex の再確認ではない）。Codex は暗号化ファイルの差分を復号せず確認し、暗号化された予約キー1行の追加と `sops.lastmodified` / `sops.mac` の更新だけで、他の内容が変わっていないことを確認した。GitHub Actions secret への受け渡し・HCP apply・実 Preview の受け入れは引き続き未実施。
+2026-11-27、大野からの完了報告を Codex が記録: HCP 用 fine-grained token `hcp-terraform-selecao-ai` に Secrets: Read and write を追加済み。Administration RW・Contents RO・Metadata RO は維持。Vercel でメモ `GitHub Actions scenario runner (#47)` の bypass を発行し、selecao-ai にはこれ1件だけで、以前の bypass は存在しない。この鍵が最初の bypass として deployment のシステム環境変数にもなる。Claude が上記予約キーへ SOPS で保存し、クリップボードを消去済み（外部設定と消去の実施は大野・Claude からの共有情報で、Codex の再確認ではない）。Codex は暗号化ファイルの差分を復号せず確認し、暗号化された予約キー1行の追加と `sops.lastmodified` / `sops.mac` の更新だけで、他の内容が変わっていないことを確認した。この時点（2026-11-27）では、GitHub Actions secret への受け渡し・HCP apply・実 Preview の受け入れは未実施。その後の状況は[受け入れ確認の結果](#受け入れ確認の結果2026-11-30)を参照する。
 
 大野の作業（リポジトリ直下で実施）:
 
-追加で必要な権限（2026-11-27 のレビュー後の大野決定、**未実施・マージ前に必須**）: HCP の fine-grained token `hcp-terraform-selecao-ai` に、対象リポジトリの **Dependabot secrets: Read and write** を追加する。既存の Administration RW / Contents RO / Metadata RO / Secrets RW は維持する。通常の Actions secret だけでは Dependabot の pull_request run に鍵が渡らないため、Terraform の `github_dependabot_secret.scenario_bypass` も同じ予約キーから作成する。手動で鍵をコピー・再保存する作業は不要。権限を足さずにマージすると、apply が一部反映後に secret の作成で失敗するおそれがあるため、先に権限を確認する。
+追加で必要な権限（2026-11-27 のレビュー後の大野決定、**マージ前に必須**。2026-11-27 の時点では未実施。権限の設定は直接確認していない。2026-11-30 以降の状況は[受け入れ確認の結果](#受け入れ確認の結果2026-11-30)を参照）: HCP の fine-grained token `hcp-terraform-selecao-ai` に、対象リポジトリの **Dependabot secrets: Read and write** を追加する。既存の Administration RW / Contents RO / Metadata RO / Secrets RW は維持する。通常の Actions secret だけでは Dependabot の pull_request run に鍵が渡らないため、Terraform の `github_dependabot_secret.scenario_bypass` も同じ予約キーから作成する。手動で鍵をコピー・再保存する作業は不要。権限を足さずにマージすると、apply が一部反映後に secret の作成で失敗するおそれがあるため、先に権限を確認する。
 
 固定版 `integrations/github 6.13.0` の `github_dependabot_secret.value` 対応は公式ドキュメントとローカル validate / mock test で確認する。GitHub REST API は、repository の Dependabot secrets の公開鍵取得に read、作成・更新・削除に write を要求する（組織全体の権限は追加しない）。
 
@@ -123,6 +123,14 @@ terraform -chdir=infra test
   - Dependabot の同じ head で `pull_request` run が2件起動すると、先の run が concurrency でキャンセルされる。その run の集約 job `scenarios`（`if: always()`）が `failure` の check を残す（#70 run `46415983378`、#71 run `46416386864`）。後の run の成功が新しいため通ったが、完了順が逆なら誤って BLOCKED になりうる（安全側）。
   - plan は deployment が `failure` になっても打ち切らず、約10分の待機の終わりまで待つ（安全側）。
 
+HCP と secret の反映（2026-12-03 に GitHub API で取得。secret は名前と日時だけを見て、値は取得していない）:
+
+- #69 のマージ commit `4ff62de` の HCP status（`Terraform Cloud/selecao-inc/...`）は、12:08:55 に `failure`（`1 failed`）で終わったままである。
+- Actions secret `VERCEL_AUTOMATION_BYPASS_SECRET` の作成は 2026-11-30 12:08:40（上の失敗の直前）。同名の Dependabot secret の作成は 12:38:39（失敗の約30分後）。どちらも作成後の更新はない。
+- その後の main `fe88be3`・`33d482e`・`f8a0f3f`・`e6ac083` の HCP status は、いずれも `success`。
+- 失敗した run の原因、その後に反映した HCP run の ID・実施者・実施方法は、GitHub からは確認できない。大野も把握していない（Claude が大野に確認）。そのため、Dependabot secret を作成したのが HCP apply かどうかも未確認とする。
+- 通常の PR では、Actions secret を使った Preview job が bypass 付きの事前アクセスを通過した（1b・2a）。Dependabot の run は 0 グループで Preview job が動いていないため、Dependabot secret が渡った証拠にはならない。
+
 片付け:
 
 - テスト PR #76・#77・#78・#88・#89 は、マージせずに閉じてブランチを削除した。`acceptance/issue-47-base` も削除した。
@@ -139,7 +147,11 @@ https://github.com/selecao-inc/selecao-ai/issues/47#issuecomment-7281684651
 
 未確認:
 
+- `4ff62de` の HCP 失敗の原因と、その後の反映の HCP run ID・実施者・plan / apply の内容。
+- HCP token の Dependabot secrets 権限の設定内容。
+- Dependabot PR の Preview job に Dependabot secret が実際に渡ること。
 - Dependabot PR での実シナリオの回帰。
+- Production deployment を使う実シナリオの実行。main にシナリオが無く、確認したのは環境名までである。
 - 同じ SHA でない deployment を使ったときの拒否。単体テストの範囲で、実 PR では作れない。
 - fork PR。
 
