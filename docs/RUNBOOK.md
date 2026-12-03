@@ -162,7 +162,7 @@ https://github.com/selecao-inc/selecao-ai/issues/47#issuecomment-7281684651
 
 ### 聖域の承認（Issue #45）
 
-`.github/CODEOWNERS` は `/tests/scenarios/`・`/docs/factory/`・`/.github/`・`/infra/`・`/AGENTS.md` の所有者を `@YusukeOhno16` にする。CODEOWNERS 自体も `/.github/` に含まれる。Terraform は `require_code_owner_reviews = true` とし、`required_approving_review_count = 0`・`enforce_admins = true` を維持する。聖域以外の PR に一般の承認人数は要求しない。当面、マージ操作は全 PR で人が行う。
+`.github/CODEOWNERS` は `/tests/scenarios/`・`/docs/factory/`・`/.github/`・`/infra/`・`/AGENTS.md` の所有者を `@YusukeOhno16` にする。CODEOWNERS 自体も `/.github/` に含まれる。Terraform は `require_code_owner_reviews = true` とし、`required_approving_review_count = 0`・`enforce_admins = true` を維持する。聖域以外の PR に一般の承認人数は要求しない。マージ操作は[マージの区分](factory/verification.md#マージの区分2026-12-04大野決定issue-96)に従い、区分 A 以外は人が行う。
 
 2026-11-16、PR #53 が main に入り、HCP 反映・受け入れ確認 1〜4 を完了した。main の対象 SHA は `9590faae80f2b16267085a7662da826731dc77cd`。大野の HCP セッションで Claude が run `run-d9qDqMEyRzNDvK9f` の **Applied** を確認した（大野から共有された確認結果）。同じ確認で API から取得した main の保護は `require_code_owner_reviews=true`・`required_approving_review_count=0`・`enforce_admins=true`・`contexts=[ci]`。ローカル apply は実行していない。
 
