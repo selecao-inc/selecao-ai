@@ -4,3 +4,6 @@
 /infra/           @YusukeOhno16
 /AGENTS.md        @YusukeOhno16
 /vitest.config.mts @YusukeOhno16
+
+# 後勝ちで、このファイルだけ CODEOWNERS 承認の対象から外す（Issue #100）。
+/docs/factory/implementation-status.md

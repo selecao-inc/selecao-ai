@@ -12,11 +12,11 @@
 
 予約キーは **`GITHUB_ACTIONS_VERCEL_AUTOMATION_BYPASS_SECRET`**（トップレベルの文字列）。既存のフラットなアプリ用キーは変更しない。この1キーだけを Vercel の環境変数作成から除き、Actions と Dependabot の両 secret store に同名 `VERCEL_AUTOMATION_BYPASS_SECRET` として渡す。SOPS ファイルを分割したり、既存キーをネストへ移動しない。未登録なら両 resource は0件。空文字を登録した場合は plan/apply の precondition で失敗する。
 
-2026-11-27、大野からの完了報告を Codex が記録: HCP 用 fine-grained token `hcp-terraform-selecao-ai` に Secrets: Read and write を追加済み。Administration RW・Contents RO・Metadata RO は維持。Vercel でメモ `GitHub Actions scenario runner (#47)` の bypass を発行し、selecao-ai にはこれ1件だけで、以前の bypass は存在しない。この鍵が最初の bypass として deployment のシステム環境変数にもなる。Claude が上記予約キーへ SOPS で保存し、クリップボードを消去済み（外部設定と消去の実施は大野・Claude からの共有情報で、Codex の再確認ではない）。Codex は暗号化ファイルの差分を復号せず確認し、暗号化された予約キー1行の追加と `sops.lastmodified` / `sops.mac` の更新だけで、他の内容が変わっていないことを確認した。GitHub Actions secret への受け渡し・HCP apply・実 Preview の受け入れは引き続き未実施。
+2026-11-27、大野からの完了報告を Codex が記録: HCP 用 fine-grained token `hcp-terraform-selecao-ai` に Secrets: Read and write を追加済み。Administration RW・Contents RO・Metadata RO は維持。Vercel でメモ `GitHub Actions scenario runner (#47)` の bypass を発行し、selecao-ai にはこれ1件だけで、以前の bypass は存在しない。この鍵が最初の bypass として deployment のシステム環境変数にもなる。Claude が上記予約キーへ SOPS で保存し、クリップボードを消去済み（外部設定と消去の実施は大野・Claude からの共有情報で、Codex の再確認ではない）。Codex は暗号化ファイルの差分を復号せず確認し、暗号化された予約キー1行の追加と `sops.lastmodified` / `sops.mac` の更新だけで、他の内容が変わっていないことを確認した。この時点（2026-11-27）では、GitHub Actions secret への受け渡し・HCP apply・実 Preview の受け入れは未実施。その後の状況は[受け入れ確認の結果](#受け入れ確認の結果2026-11-30)を参照する。
 
 大野の作業（リポジトリ直下で実施）:
 
-追加で必要な権限（2026-11-27 のレビュー後の大野決定、**未実施・マージ前に必須**）: HCP の fine-grained token `hcp-terraform-selecao-ai` に、対象リポジトリの **Dependabot secrets: Read and write** を追加する。既存の Administration RW / Contents RO / Metadata RO / Secrets RW は維持する。通常の Actions secret だけでは Dependabot の pull_request run に鍵が渡らないため、Terraform の `github_dependabot_secret.scenario_bypass` も同じ予約キーから作成する。手動で鍵をコピー・再保存する作業は不要。権限を足さずにマージすると、apply が一部反映後に secret の作成で失敗するおそれがあるため、先に権限を確認する。
+追加で必要な権限（2026-11-27 のレビュー後の大野決定、**マージ前に必須**。2026-11-27 の時点では未実施。権限の設定は直接確認していない。2026-11-30 以降の状況は[受け入れ確認の結果](#受け入れ確認の結果2026-11-30)を参照）: HCP の fine-grained token `hcp-terraform-selecao-ai` に、対象リポジトリの **Dependabot secrets: Read and write** を追加する。既存の Administration RW / Contents RO / Metadata RO / Secrets RW は維持する。通常の Actions secret だけでは Dependabot の pull_request run に鍵が渡らないため、Terraform の `github_dependabot_secret.scenario_bypass` も同じ予約キーから作成する。手動で鍵をコピー・再保存する作業は不要。権限を足さずにマージすると、apply が一部反映後に secret の作成で失敗するおそれがあるため、先に権限を確認する。
 
 固定版 `integrations/github 6.13.0` の `github_dependabot_secret.value` 対応は公式ドキュメントとローカル validate / mock test で確認する。GitHub REST API は、repository の Dependabot secrets の公開鍵取得に read、作成・更新・削除に write を要求する（組織全体の権限は追加しない）。
 
@@ -52,7 +52,7 @@ pbcopy < /dev/null
 
 導入と検証:
 
-- ローカルの通常検証は実鍵なしでも通せる。factory のラベルだけでは対象外にせず、全差分が CODEOWNERS の聖域の場合だけ対象 Issue の要求を免除する。聖域外が混ざれば実装 PR と同じ検査となり、factory / Dependabot でも completed の両型の回帰は必ず実行する。
+- ローカルの通常検証は実鍵なしでも通せる。factory のラベルだけでは対象外にせず、全変更パスとリネーム元が CODEOWNERS の聖域か、`FACTORY_EXEMPT_TESTS` に完全一致で列挙した工場本体の単体テスト4ファイルに収まる場合だけ対象 Issue の要求を免除する。`tests/` 全体や glob は許可しない。詳細と4ファイルの一覧は [合格シナリオの実行](factory/verification.md#合格シナリオの実行issue-47) を参照する。それ以外が混ざれば実装 PR と同じ検査（軽だけの差分には対象シナリオ0件の例外を適用）となり、factory / Dependabot でも completed の両型の回帰は必ず実行する。
 - 導入時専用 bootstrap は削除した。#69 の base には runner がまだ無いため、新しい `scenarios` はこの導入 PR 自体では実行不能となる。導入前の必須チェック `ci` / `pr-guard` と人の plan / diff レビューで導入を判断し、マージ後の main で runner の実行と HCP の必須化を確認する。以前の head の bootstrap 成功を、新しい版の受け入れ結果として流用しない。
 - main への導入後に workflow が利用できること、GitHub 必須欄に `ci` / `pr-guard` / `scenarios` があること、HCP の反映を確認する。定義だけで必須化済みとは報告しない。
 - 鍵の登録・反映後、承認されたテスト用 Issue / PR で、検査失敗の反転、共通 fixture 未使用・常時成功・0件・起動エラー・timeout の拒否、同じ SHA の Preview 実アクセスと SHA 不一致・欠落拒否、軽の例外、factory + app/ の対象シナリオ要求、factory / Dependabot で両型の completed 回帰を実行することを確認する。head SHA・Actions run・exit code・件数を記録し、テスト PR はマージせず閉じる。
@@ -72,13 +72,97 @@ terraform -chdir=infra test
 
 漏えい・ローテーション時は旧 bypass を Vercel で失効させ、再発行した値を同じ予約キーに SOPS で保存し、PR → HCP apply で Actions / Dependabot の両 secret を更新する。Vercel のシステム環境変数の更新が既存 deployment に反映されるとは扱わず、必要な deployment の再作成も確認する。旧キーの失効から新キー反映まで Preview 検査は失敗する。失敗を隠してマージしない。
 
+#### 受け入れ確認の結果（2026-11-30）
+
+2026-11-30、Claude（実装担当）が bot `selecao-agents` で、Issue #47 の受け入れ確認を行った。計画は大野の確認を受けてから Issue #47 に記録した（[計画](https://github.com/selecao-inc/selecao-ai/issues/47#issuecomment-7278869887)）。以下の時刻は UTC。証拠は `gh pr view --json`、`gh api` の Actions run・check run・deployments、`gh run view --log` で取得した。
+
+前提:
+
+- main の必須チェックは `ci`・`pr-guard`・`scenarios`（`gh api repos/selecao-inc/selecao-ai/branches/main` の `required_status_checks`。2026-11-30 取得）。
+- 途中で見つけた2件のバグは、確認を止めて別 Issue で直し、マージ後に再実行した。
+  - #79（PR #80）: Preview 型が CommonJS 条件で共通 fixture を読み込めず0件になる。
+  - #86（PR #87）: テストの終了時に残った横取りのエラーで exit=1 になる。
+- 以下の結果は、特記がない限り #80 のマージ後（main `f8a0f3f` 以降）の run。
+- テスト用 Issue と、各 Issue の使い方:
+
+  | Issue | 種類 | 使い方 |
+  |---|---|---|
+  | #72 | 実装 Issue A | シナリオをテスト用 base にだけ置く |
+  | #73 | 実装 Issue B | |
+  | #74 | scenario Issue S | 本文に `シナリオ対象: #72` |
+  | #75 | factory Issue F | |
+
+- 実装 PR と completed 回帰は base のシナリオを使う。main にシナリオを入れないため、テスト用 base `acceptance/issue-47-base` を使った。中身は main と、`tests/scenarios/issue-72/` の常に成功する Preview 型・Vitest 型の各1件。
+- テスト用 base は保護の対象外。そこへ向けた PR の mergeStateStatus は、main の必須チェックを反映しない。判定の証拠には scenarios の run・ログを使う。
+- event はすべて `pull_request`。ただし最後の行は `push`。
+
+| 確認 | PR / head | run / scenarios check | 結果（期待どおり） |
+|---|---|---|---|
+| 1a シナリオ PR・テスト0件 | #76 `ab5f403` | `46422039442` / `141859589380` | 失敗。`Issue #72: シナリオ0件`。BLOCKED（#80 の前、Preview 不使用） |
+| 1b シナリオ PR・わざと失敗（Preview＋Vitest） | #76 `016ec2c` | `46434633978` / `141904218445` | 成功。両型とも `planned=1, executed=1, exit=1, assertion` → `Issue #72: 合格 (fail)`。deployment `8167944195`（`Preview`・`vercel[bot]`・sha 一致） |
+| 1c 何も検査しない | #76 `e882b31` | `46444071830` / `141937670952` | 失敗。両型とも `passed, exit=0` → `不合格 (fail)`。#87 の前は Preview が `passed, exit=1` だった（head `0c066bc`、run `46435139909`） |
+| 1d 読み込み時の例外（起動エラー） | #76 `085b3c0` | `46439808879` / `141922070467` | 失敗。両型とも `planned=0, executed=0, exit=1`。下の注を参照 |
+| 1e 終わらない待機（timeout） | #76 `ab90b60` | `46440211918` / `141923946843` | 失敗。両型とも `planned=1, executed=1, exit=1, error` |
+| 1f `@playwright/test` を直接 import | #76 `b1ace76` | `46440679710` / `141925588092` | 失敗。Preview は `assertion` だが共通 fixture の印が無く reporter が error を記録 → `不合格 (fail)` |
+| 2a 実装 PR・常に成功（Preview＋Vitest） | #78 `a8eca8f` | `46434611709` / `141903895192` | 成功。両型とも `passed, exit=0` → `合格 (pass)`。deployment `8167938949`（`Preview`・`vercel[bot]`・sha 一致） |
+| 2b ビルド失敗で Preview 取得不能 | #78 `d1cf3d5` | `46435183672` / `141912127594` | 失敗。plan（check `141905149637`）が約10分待ち、`同じ SHA の成功した Vercel deployment を取得できません`。deployment `8168012853` は `failure` |
+| 3a 実装 PR・`app/` 変更・シナリオ0件 | #77 `745bf10` | `46422095919` / `141859687403` | 失敗。`Issue #73: シナリオ0件`。BLOCKED（#80 の前、Preview 不使用） |
+| 3b 実装 PR・`docs/` だけ | #77 `38b609b` | `46422360153` / `141860581993` | 成功。`軽の変更のみ、シナリオ0件の例外` → `PASS (0 グループ)`。ci・pr-guard 成功で CLEAN（#80 の前、Preview 不使用） |
+| 4 completed 回帰（docs だけの実装 PR） | #88 `08a70a3` | `46444550789` 1回目 / `141939637885` | 成功。`Issue #73: 軽の変更のみ…` と、completed の #72 の回帰（両型 `passed, exit=0`）→ `PASS (1 グループ)` |
+| 5a factory PR・`docs/factory/` だけ | #89 `7a5e94c` | `46444560061` / `141938953008` | 成功。`factory・全変更が聖域か工場の単体テスト: 対象 Issue の要求を免除（回帰は実行）`、#72 の回帰（両型 `passed`）→ `PASS (1 グループ)` |
+| 5b factory PR に `app/` を追加 | #89 `ff455e2` | `46445153248` / `141940638024` | 失敗。`Issue #75: シナリオ0件`（plan check `141940508192`）。pr-guard は成功 |
+| 7 not planned の回帰 | #88 `08a70a3` | `46444550789` 2回目 / `141942794108` | 失敗。#72 を not planned で閉じ直して再実行し、`Issue #72: not_planned で閉じています。シナリオ PR で削除してください` |
+| Production の環境名 | main `e6ac083` | `46443851553`（push） | deployment `8169227548` が `environment=Production`・`vercel[bot]`・`success`・`*.vercel.app`。runner の想定と一致。main は `PASS (0 グループ)` |
+
+注:
+
+- 1d: 最初は存在しないモジュールの import で試した（head `bba6d0b`、run `46437575048`）。Vercel のビルドが `tests/scenarios/` も型検査して `Failed to type check` で止まり、Preview 取得不能で失敗した。型エラーのあるシナリオは、Preview が作られずに必ず失敗する（安全側）。収集エラーの経路を確かめるため、型検査を通る読み込み時の例外（1d）で再確認した。
+- 1b・2a の Preview job は、bypass 付きの事前アクセス（HTTP 200）を通過した。deployment の作成を待って取得したことも確認した（2a の初回、#80 の前: plan 開始 12:48:19、deployment 作成 12:49:10）。
+- Dependabot: PR は操作せず、#70・#71・#36 の run を観察した。後の run は `Dependabot: 対象 Issue の要求を免除（回帰は実行）` → `PASS (0 グループ)` で成功した（例: #70 run `46415984351`、#71 run `46416388278`）。Dependabot PR の base は main で、main にシナリオが無い。そのため、実シナリオの回帰の実行は未確認（単体テストの範囲）。
+- 気づき（記録のみ・未対応）:
+  - Dependabot の同じ head で `pull_request` run が2件起動すると、先の run が concurrency でキャンセルされる。その run の集約 job `scenarios`（`if: always()`）が `failure` の check を残す（#70 run `46415983378`、#71 run `46416386864`）。後の run の成功が新しいため通ったが、完了順が逆なら誤って BLOCKED になりうる（安全側）。
+  - plan は deployment が `failure` になっても打ち切らず、約10分の待機の終わりまで待つ（安全側）。
+
+HCP と secret の反映（2026-12-03 に GitHub API で取得。secret は名前と日時だけを見て、値は取得していない）:
+
+- #69 のマージ commit `4ff62de` の HCP status（`Terraform Cloud/selecao-inc/...`）は、12:08:55 に `failure`（`1 failed`）で終わったままである。
+- Actions secret `VERCEL_AUTOMATION_BYPASS_SECRET` の作成は 2026-11-30 12:08:40（上の失敗の直前）。同名の Dependabot secret の作成は 12:38:39（失敗の約30分後）。どちらも作成後の更新はない。
+- その後の main `fe88be3`・`33d482e`・`f8a0f3f`・`e6ac083` の HCP status は、いずれも `success`。
+- 失敗後の反映の実施者は大野（自己報告）、方法は HCP の New run。2026-11-30、main のセッションで大野が「GitHub の権限は変えました」「Newrunしたよ」と報告した。その直後に、main のセッションの Claude が、Dependabot secret の名前と更新時刻（2026-11-30 12:38:39）を GitHub API で確認した（main のセッションからの共有による）。
+- 失敗の原因、New run の run ID、plan / apply の内容、変えた権限の中身は、GitHub からは確認できず未確認。権限不足が原因というのは当時の main のセッションの推測で、確かめていない。
+- 通常の PR では、Actions secret を使った Preview job が bypass 付きの事前アクセスを通過した（1b・2a）。Dependabot の run は 0 グループで Preview job が動いていないため、Dependabot secret が渡った証拠にはならない。
+
+片付け:
+
+- テスト PR #76・#77・#78・#88・#89 は、マージせずに閉じてブランチを削除した。`acceptance/issue-47-base` も削除した。
+- Issue #73・#74・#75 は、main に該当シナリオが無いことを確かめてから、理由を書いて completed で閉じた。#72 は not planned のまま。
+- main には何もマージしていない。
+
+途中経過は Issue #47 のコメントにも残した:
+
+https://github.com/selecao-inc/selecao-ai/issues/47#issuecomment-7279047241
+
+https://github.com/selecao-inc/selecao-ai/issues/47#issuecomment-7281438131
+
+https://github.com/selecao-inc/selecao-ai/issues/47#issuecomment-7281684651
+
+未確認:
+
+- `4ff62de` の HCP 失敗の原因と、大野が実施した New run の run ID・plan / apply の内容。
+- 大野が変えた GitHub の権限の中身（HCP token の Dependabot secrets 権限を含む）。
+- Dependabot PR の Preview job に Dependabot secret が実際に渡ること。
+- Dependabot PR での実シナリオの回帰。
+- Production deployment を使う実シナリオの実行。main にシナリオが無く、確認したのは環境名までである。
+- 同じ SHA でない deployment を使ったときの拒否。単体テストの範囲で、実 PR では作れない。
+- fork PR。
+
 `infra/github.tf` で既存の `selecao-inc/selecao-ai` を import し、main を保護する。PR 必須・必須チェック `ci` と `pr-guard`（Issue #46。規則は [verification.md](factory/verification.md#pr-の識別と変更範囲の判定issue-46)）・通常の承認人数 0 人・聖域の CODEOWNERS 承認必須・管理者にも適用・force push / 削除禁止。マージ方法は Squash のみで、マージ後に作業ブランチを自動削除する。
 
 `infra/` を変更していない [PR #20](https://github.com/selecao-inc/selecao-ai/pull/20)・[PR #21](https://github.com/selecao-inc/selecao-ai/pull/21) でも、`Terraform Cloud/selecao-inc/...` チェックが実行され、成功した（2026-10-21）。HCP の VCS トリガー設定は未確認で、全 PR での実行条件は確認できていないため、HCP Terraform のチェックは必須にしない。`infra/` の変更時は HCP の plan をレビューする。
 
 ### 聖域の承認（Issue #45）
 
-`.github/CODEOWNERS` は `/tests/scenarios/`・`/docs/factory/`・`/.github/`・`/infra/`・`/AGENTS.md` の所有者を `@YusukeOhno16` にする。CODEOWNERS 自体も `/.github/` に含まれる。Terraform は `require_code_owner_reviews = true` とし、`required_approving_review_count = 0`・`enforce_admins = true` を維持する。聖域以外の PR に一般の承認人数は要求しない。当面、マージ操作は全 PR で人が行う。
+`.github/CODEOWNERS` は `/tests/scenarios/`・`/docs/factory/`・`/.github/`・`/infra/`・`/AGENTS.md` の所有者を `@YusukeOhno16` にする。CODEOWNERS 自体も `/.github/` に含まれる。Terraform は `require_code_owner_reviews = true` とし、`required_approving_review_count = 0`・`enforce_admins = true` を維持する。聖域以外の PR に一般の承認人数は要求しない。マージ操作は[マージの区分](factory/verification.md#マージの区分2026-12-04大野決定issue-96)に従い、区分 A 以外は人が行う。
 
 2026-11-16、PR #53 が main に入り、HCP 反映・受け入れ確認 1〜4 を完了した。main の対象 SHA は `9590faae80f2b16267085a7662da826731dc77cd`。大野の HCP セッションで Claude が run `run-d9qDqMEyRzNDvK9f` の **Applied** を確認した（大野から共有された確認結果）。同じ確認で API から取得した main の保護は `require_code_owner_reviews=true`・`required_approving_review_count=0`・`enforce_admins=true`・`contexts=[ci]`。ローカル apply は実行していない。
 

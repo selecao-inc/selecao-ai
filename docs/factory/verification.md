@@ -74,7 +74,7 @@ Dependabot（作成者 `dependabot[bot]`）の PR は判定の対象外として
 
 変更ファイルの一覧は GitHub API の上限（3,000 件）で打ち切られるため、PR 情報の変更ファイル数と取得した件数が合わなければ、未検査のファイルが残るとして失敗させる。
 
-上記以外のパスでも、聖域（[4. 危険度と承認](#4-危険度と承認)）は CODEOWNERS の承認が必要。シナリオ実行の設定（#47 で追加するもの）を対応表に足す場合は、#47 で同じ表を更新する。
+上記以外のパスでも、聖域（[4. 危険度と承認](#4-危険度と承認)）は、同節の `implementation-status.md` の例外を除き CODEOWNERS の承認が必要。シナリオ実行の設定（#47 で追加するもの）を対応表に足す場合は、#47 で同じ表を更新する。
 
 #### この判定の限界
 
@@ -91,12 +91,21 @@ Dependabot（作成者 `dependabot[bot]`）の PR は判定の対象外として
 | PR / main | `completed` で閉じた Issue のシナリオは回帰としてすべて成功させる |
 | 無関係の open Issue | 理由をログに出して対象外 |
 | `not_planned` など completed 以外で閉じた Issue / API 取得不能 | 失敗。対象シナリオの整理が必要 |
-| factory（対応 Issue のラベル）の PR | 全変更パスが聖域の場合だけ対象 Issue の要求を免除。聖域外が混ざれば実装 PR と同じ検査。completed の回帰は常に実行 |
+| factory（対応 Issue のラベル）の PR | 全変更パスが聖域か、工場本体に対応する単体テスト（下記4ファイル）の場合だけ対象 Issue の要求を免除。それ以外が混ざれば実装 PR と同じ検査。completed の回帰は常に実行 |
 | Dependabot の PR | 対象 Issue の要求だけ免除。Vitest 型・Preview 型とも completed の回帰を実行 |
 
 大野決定（2026-11-27）: 必要な `issue-N/` の実行可能シナリオが0件なら失敗。ただし実装 PR の差分が `content/` と `docs/`（`docs/factory/` を除く）のみなら、その対象の0件を例外成功にする。既存シナリオと完了済み Issue の回帰は省略しない。判定は全変更パスとリネーム元から行い、空の差分・混在・ラベルや本文による申告では例外を認めない。
 
-同日の追加決定: factory の免除も全差分とリネーム元から判定する。聖域は CODEOWNERS の `.github/`・`tests/scenarios/`・`infra/`・`docs/factory/`・ルート `AGENTS.md`・`vitest.config.mts` と一致させ、定義のずれをテストで検出する。`app/`、`package.json`、通常のテスト、`docs/RUNBOOK.md` などが1つでも混ざれば対象 Issue のシナリオを要求する（軽だけの差分には同じ0件例外を適用）。factory と Dependabot の早期 return で回帰を省略しない。
+同日の追加決定: factory の免除も全差分とリネーム元から判定する。聖域は CODEOWNERS の `.github/`・`tests/scenarios/`・`infra/`・`docs/factory/`・ルート `AGENTS.md`・`vitest.config.mts` の所有パスと一致させ、定義のずれをテストで検出する。Issue #100 の `implementation-status.md` の所有者なしの例外は承認だけに適用し、シナリオ判定の聖域パスは変えない。`app/`、`package.json`、通常のテスト、`docs/RUNBOOK.md` などが1つでも混ざれば対象 Issue のシナリオを要求する（軽だけの差分には同じ0件例外を適用）。factory と Dependabot の早期 return で回帰を省略しない。
+
+2026-11-30 の追加決定（Issue #81、大野承認）: 工場本体と対応する単体テストを同じ factory PR で直せるよう、シナリオ免除の許可パスに次の既存ファイルを完全一致で加える（`FACTORY_EXEMPT_TESTS`）。`tests/` 全体や glob は許可しない。
+
+- `tests/pr-guard.test.ts`
+- `tests/scenario-runner.test.ts`
+- `tests/scenario-reporters.test.ts`
+- `tests/scenario-bypass.test.ts`
+
+この一覧はシナリオ免除の条件だけに使う。聖域（`SANCTUARY_PATHS`）・CODEOWNERS・`pr-guard` の許可範囲は変えず、4ファイルは CODEOWNERS の承認対象にも factory 専用の変更範囲にもならない（危険度は「中」のまま）。factory の判定は従来どおり対応 Issue のラベルで行い、全変更パスとリネーム元を検査する。空差分、製品コード・製品テスト・一覧にないテスト・`package.json`・聖域外の docs が1つでも混ざれば対象 Issue のシナリオを要求する。factory でない Issue、Dependabot、シナリオ PR、軽の0件例外の扱いは変えない。回帰テストは、旧 base の判定でも免除される聖域の `.github/scripts/factory-exemption.test.ts` に置く。
 
 必要な対象の0件、skip / todo、未完了 report、起動・収集エラー、runtime error、timeout は合格にしない。シナリオ PR では expect による検査失敗だけを反転し、単なる exit 1 を合格にしない。完了済みの対象は常に回帰として成功が必要。シナリオをまだ導入していない main の回帰対象なしは、対象外0グループとして記録する。
 
@@ -120,7 +129,11 @@ test("トップの見出し", async ({ page }) => {
 
 Preview 型はこの共通 fixture の `page` / `context` を使う。bypass header を直接組み立てたり、`request` / `page.request` に secret を渡さない。共通 fixture は各 HTTP redirect を一段で止め、同じ origin か毎回判定してから header を付ける。外部 origin では既存の bypass header も取り除く。service worker は無効。検証済み origin の `/` に先にアクセスし、HTTP 200 を確認できなければシナリオを起動しない。
 
+ルートの `package.json` は `type: module` を指定していないため、Playwright はシナリオ本文と、そこから読む共通 fixture を CommonJS として変換する。共通 fixture から import するモジュールには、依存・`import.meta`・トップレベル await を持たせない。deployment URL の検査は `.github/scripts/deployment-origin.mts` を runner と fixture で共有し、CLI 入口の `scenario-runner.mts` を fixture から import しない。`tests/scenario-reporters.test.ts` も `type: module` なしの一時プロジェクトで実 Playwright を起動し、読み込み件数と実行結果を確認する（Issue #79）。新モジュールは既存の `.github/scripts/` の対応表と `.github/` の聖域・CODEOWNERS の範囲に含まれる。
+
 共通 fixture は各テストで自動実行し、context の設定後に annotation を付ける。reporter は各テストの annotation が無ければ不合格にする。`@playwright/test` から直接 import し、保護ページへの expect が失敗しただけのテストは反転合格しない。この記録は誤った import の検出であり、悪意あるシナリオによる偽装まで防ぐものではない。
+
+共通 fixture はテスト本体の終了後（`provide()` の後）に `context.unrouteAll({ behavior: "ignoreErrors" })` で横取りを外す。テストが読み込み途中のリクエストを残して終わると、context の終了で route callback の `route.fetch` が失敗し、成功したテストでもテスト外のエラーとして exit=1 になるためである。無視するのはこの終了後の後始末のエラーだけで、テスト中の bypass の付け外し（同じ origin の判定、redirect を一段で止める扱い）と reporter・runner・judge の判定条件は変えない。`tests/scenario-reporters.test.ts` が、応答しないサブリソースを残して終わる成功テストが `passed`・exit=0 になることを確かめる（Issue #86）。
 
 ```ts
 // tests/scenarios/issue-N/loader.scenario.test.ts（Vitest 型）
@@ -136,7 +149,7 @@ Vitest 型は Preview から観測できない検査に限定する。上は書�
 
 通常の `pnpm test` はシナリオを除外するので、実装前の失敗シナリオが main の `ci` を壊さない。実行には base の Vitest 本体・`tests/scenarios/*config.mts` / reporter を使い、個別対象のファイルだけを CLI 引数で選ぶ。head の依存 install は `--ignore-scripts` で行い、`vitest` import も base に固定する。`.github/` と `tests/scenarios/` の共通部分の変更は factory PR に限る。
 
-`plan` は GitHub API の最新 PR / Issue と差分を取得し、Preview 型には対象 SHA・環境・Vercel bot の成功 deployment と status を照合した HTTPS の `*.vercel.app` origin を渡す。PR 本文の URL、別 SHA、任意ドメイン、URL 内の認証・パス・クエリは受け付けない。Preview が未作成なら10秒間隔で最大60回取得し、取得不能なら失敗。待機中の HTTP 5xx だけは次の試行へ進め、401/403 などは即座に失敗させる。main は同じ SHA の production deployment を使う。GitHub の deployments 投稿が無効なら成功へ代替せず失敗する。実データの環境名の確認は HCP 反映後の受け入れに残す。
+`plan` は GitHub API の最新 PR / Issue と差分を取得し、Preview 型には対象 SHA・環境・Vercel bot の成功 deployment と status を照合した HTTPS の `*.vercel.app` origin を渡す。PR 本文の URL、別 SHA、任意ドメイン、URL 内の認証・パス・クエリは受け付けない。Preview が未作成なら10秒間隔で最大60回取得し、取得不能なら失敗。待機中の HTTP 5xx だけは次の試行へ進め、401/403 などは即座に失敗させる。main は同じ SHA の production deployment を使う。GitHub の deployments 投稿が無効なら成功へ代替せず失敗する。実データの環境名は、2026-11-30 の受け入れ確認で、Preview は `Preview`、main は `Production` と確認した（[RUNBOOK](../RUNBOOK.md#受け入れ確認の結果2026-11-30)）。
 
 `plan` と最終集約は base 側の runner を使う。導入専用 bootstrap は設けない。base に runner が無い導入 PR では新しい `scenarios` は実行不能だが、導入前にはまだ必須チェックではない。人が既存の必須チェックと plan を確認して導入し、main の新しい runner で回帰と必須化を確認する。runner / workflow の改変は別の base 側 `pr-guard` の必須チェックでも拒否する。実装・回帰のシナリオ本文は base を使い、シナリオ PR の検査対象だけ head を使う。Vitest 実行 job は対象 head の依存・コードを扱うが secrets は渡さない。Preview 実行 job は base の依存・設定・reporter と、選択した `issue-N/` だけを使い、head の install を実行しない。
 
@@ -173,6 +186,21 @@ Issue の状態やラベルの変更だけでは既存 PR を再判定しない�
 | 重 | 依存（`package.json`・`pnpm-lock.yaml` など） |
 | 聖域 | `infra/`・秘密情報・認証・AGENTS.md・CI・`tests/scenarios/`・`docs/factory/` |
 
-複数区分に該当する変更は重い側で扱い、`docs/factory/` は `docs/` の一部でも聖域とする。パス判定の成功は秘密情報の保存許可ではなく、その扱いは AGENTS.md に従う。
+複数区分に該当する変更は重い側で扱い、`docs/factory/` は `docs/` の一部でも聖域とする。ただし `docs/factory/implementation-status.md` だけに事実を記録する変更は聖域の承認を不要とし、内容が B・C に当たらなければ A とする（2026-12-04、大野決定、Issue #100）。CODEOWNERS はファイル単位なので、このファイルでルール・判定を変える場合は引き続き C として人の判断を待つ。ほかの `docs/factory/`・`AGENTS.md`・`.github/`・`infra/`・`vitest.config.mts`・`tests/scenarios/` の承認は残す。factory PR のシナリオ免除で許可する工場の単体テスト4ファイル（[合格シナリオの実行](#合格シナリオの実行issue-47)）は区分を変えず「中」とする。パス判定の成功は秘密情報の保存許可ではなく、その扱いは AGENTS.md に従う。
 
-当面は全区分で人がマージし、聖域は人のレビュー・承認を必須とする。この設計書と AGENTS.md の変更には人（大野）の承認が必要。実績を見て軽・中の自動マージへ移す方針だが、基準は未決で、重・聖域の自動マージは v0.1 では定めない。
+### マージの区分（2026-12-04、大野決定、Issue #96）
+
+区分 A・B・C の定義、A のマージ条件と操作、B の独立レビューは、グローバルルール `~/.agents/AGENTS.md` の「マージの境界線」に従い、ここに複製しない。正本を読めない環境では A として扱わず、人に返す。このリポ固有の差は次のとおり。危険度の区分（上の表）は聖域の承認と今後の機械判定のために残し、マージの可否は次の区分で決める。
+
+| 区分 | このリポの対象 |
+|---|---|
+| A | 本番の表示や動作が変わらない `docs/`（聖域を除く）とテスト（`tests/scenarios/` を除く）だけの変更、および `docs/factory/implementation-status.md` だけに事実を記録する変更。パスが該当しても、内容が B・C に当たるものは除く |
+| C | `app/`・`components/`・`content/`・依存（Dependabot の PR と patch / minor 更新を含む）。main へのマージで本番に出るため。上の事実記録の例外を除く聖域と CODEOWNERS の対象、上のどちらにも挙げていないパスも C とする |
+
+B はグローバルルールの定義のとおり。B と C の両方に当たる変更は C とし、B の独立レビュー2回も省略しない。
+
+B・C のマージは人が判断し、人が「マージして」と明示した後は実装担当がマージできる。条件がそろった最新 SHA への大野（`YusukeOhno16`）の Approve も明示を兼ねる。必要な独立レビュー・必須 CI・そのほかの条件がすべて最新 SHA で確認済みであること、Approve 後に新しいコミットが入ったら原則として再び人に渡すこと、保留・修正の指示を優先すること、AI は人の名義で Approve しないことを含め、グローバルの「マージの境界線」の流れ4に従う（Issue #100）。
+
+ただし、main の取り込みだけで、PR の差分（ベースとの差分のパッチ全文）が Approve 時と完全に一致し、別の AI が新 SHA で一致を再確認して PR に記録し、新 SHA の必須 CI が成功したときは、前の Approve を引き継ぐ。コンフリクトの解消など、内容が1行でも変われば引き継がない（2026-12-04、大野追加決定、Issue #100）。
+
+A・B・C のどれでも、上記の事実記録の例外を除き、聖域の人のレビュー・承認（CODEOWNERS）を弱めない。この設計書の規則と AGENTS.md の変更には人（大野）の承認が必要。危険度の「軽」「中」は A を意味しない（例: `content/` は軽だが C）。
