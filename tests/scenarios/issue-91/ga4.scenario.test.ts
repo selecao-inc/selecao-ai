@@ -62,10 +62,11 @@ test("GA4 に渡す location と referrer はクエリ・フラグメントを�
   for (const referrer of ["https://referrer.example/path?email=synthetic#private", ""]) {
     const dataLayer: unknown[] = [];
     const location = new URL("https://selecao.example/privacy?utm_source=scenario&email=synthetic#private");
-    const sandbox = {
+    const sandbox: Record<string, unknown> = {
       URL, Date, location, document: { referrer }, dataLayer,
-      window: { location, dataLayer },
     };
+    // window.document とグローバル gtag も、ブラウザ同様に同じ global を参照させる。
+    sandbox.window = sandbox;
     // 外部 script は取得せず、出力された初期化コードだけをネットワークの無い VM で実行する。
     for (const [, attributes, body] of scripts(html)) {
       if (!/\bsrc=/.test(attributes) && !/type=["']application\//.test(attributes)) {
@@ -79,5 +80,10 @@ test("GA4 に渡す location と referrer はクエリ・フラグメントを�
       page_location: "https://selecao.example/privacy",
       page_referrer: referrer ? "https://referrer.example/path" : "",
     });
+    // config が安全でも、event / set で元の URL を送る抜け道を許さない。
+    const allCommands = JSON.stringify(commands);
+    for (const privatePart of ["utm_source", "synthetic", "#private"]) {
+      expect(allCommands).not.toContain(privatePart);
+    }
   }
 });
