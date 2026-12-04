@@ -78,11 +78,15 @@ jobs:
       # head の install・コードを実行する job には bypass などの secrets を渡さない。
       - run: pnpm install --frozen-lockfile --ignore-scripts
         working-directory: .scenario-work/subject
+      # base の固定版・SHA256 を使用。head の指定や認証設定を使わない。
+      - run: node .github/scripts/setup-terraform.mts .scenario-work/terraform
       - uses: actions/download-artifact@v7
         with:
           name: scenario-plan
           path: .scenario-work
       - run: node .github/scripts/scenario-runner.mts run .scenario-work/subject .scenario-work/plan.json vitest .scenario-work/vitest.json
+        env:
+          SCENARIO_TERRAFORM_BINARY: ${{ github.workspace }}/.scenario-work/terraform/terraform
       - uses: actions/upload-artifact@v6
         with:
           name: scenario-result-vitest
