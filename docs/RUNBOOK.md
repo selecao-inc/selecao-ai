@@ -463,7 +463,7 @@ Vercel の Domains 画面で両ドメインが「Valid Configuration」になり
 
 ## 環境変数の追加・削除（SOPS）
 
-対象は `infra/main.tf` の `vercel_project_environment_variable.secret`。フラットな key/value を `production` と `preview` の両方に設定する。環境別の値・`development` の投入は未対応なので、必要なら別 Issue で設計する。HCP 自体の認証変数の更新とは区別する（[infra/README](../infra/README.md#初回セットアップ済みissue-2)）。
+対象は `infra/main.tf` の `vercel_project_environment_variable.secret`。フラットな key/value を `production` と `preview` の両方に設定する。例外は GA4 の測定 ID（`vercel_project_environment_variable.ga4_measurement_id`、`production` だけ、SOPS の対象外）。そのほかの環境別の値・`development` の投入は未対応なので、必要なら別 Issue で設計する。HCP 自体の認証変数の更新とは区別する（[infra/README](../infra/README.md#初回セットアップ済みissue-2)）。
 
 ### 前提と編集
 
@@ -492,6 +492,18 @@ git diff -- infra/secrets.enc.yaml
 5. 画面・必要な機能を確認し、対象 SHA・HCP run・デプロイ・pass/fail を PR に記録する。古いデプロイは値を保持し得るため、環境変数削除をトークン失効の代わりにしない。失効が必要なら依存先を確認して人間が行う。
 
 HCP の認証・復号に失敗したときはマージしない。鍵更新は infra/README の手順、既存トークンの更新予定は [Issue #19](https://github.com/selecao-inc/selecao-ai/issues/19) を参照する。
+
+## 閲覧計測（GA4）の反映と確認（Issue #91）
+
+実施は人間が行い、結果は Issue #91 に記録する。
+
+1. マージ前に、GA4 の `selecao.ai` ストリームの拡張計測で「サイト内検索」がオフになっていることを画面で確認する。オンだと、URL の `q` などの値が送られる（[ARCHITECTURE](ARCHITECTURE.md#閲覧計測ga4issue-91)）。
+2. HCP の plan が `GA4_MEASUREMENT_ID` の作成1件（`production` だけ）であることを確認する。
+3. マージし、HCP の apply の成功を確認してから、main の対象 commit を Redeploy する。環境変数は既存のデプロイに反映されない。
+4. 本番で、タグが1回だけ読み込まれ、`page_view` が1表示1回であることを確認する。クエリとフラグメント付きの URL で開き、送られる `dl`・`dr` に入らないことも見る。ページ内リンク（`#services` など）で増えないこと、`/privacy` へ移動すると `/privacy` の `page_view` が1回送られることを確認する。
+5. GA4 の `selecao.ai` ストリームがデータを受信したことを確認し、selecao-inc/marketing-agent#15 に知らせる。
+
+計測を止めるときは、`infra/main.tf` の定義を外す PR を反映し、Redeploy する。
 
 ## ドメイン変更
 

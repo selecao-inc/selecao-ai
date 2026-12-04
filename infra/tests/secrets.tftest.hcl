@@ -26,6 +26,10 @@ run "missing_key" {
     condition     = length(vercel_project_environment_variable.secret) == 0
     error_message = "Empty input must not create Vercel variables."
   }
+  assert {
+    condition     = vercel_project_environment_variable.ga4_measurement_id.target == toset(["production"])
+    error_message = "The GA4 measurement ID must be set only for production."
+  }
 }
 
 run "legacy_keys" {

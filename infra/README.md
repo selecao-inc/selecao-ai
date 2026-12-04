@@ -13,6 +13,7 @@ state と実行は HCP Terraform（Organization `selecao-inc` / Workspace `selec
 | `vercel_project_domain.apex` | `selecao.ai` |
 | `vercel_project_domain.www` | `www.selecao.ai` → `selecao.ai` へ転送 |
 | `vercel_project_environment_variable.secret` | `secrets.enc.yaml` の key/value を本番・プレビューへ投入（M1 は 0 件） |
+| `vercel_project_environment_variable.ga4_measurement_id` | GA4 の測定 ID `GA4_MEASUREMENT_ID`。公開される値なので SOPS に入れず、本番だけに設定（Issue #91） |
 | `github_actions_secret.scenario_bypass` | SOPS の CI 予約キーがある場合だけ GitHub Actions secret に渡す。Vercel 環境変数の一覧からは除外 |
 | `github_dependabot_secret.scenario_bypass` | 同じ SOPS 予約キーを Dependabot secret にも渡し、依存更新 PR で Preview の回帰を実行する |
 
