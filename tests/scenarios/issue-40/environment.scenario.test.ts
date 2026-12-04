@@ -32,13 +32,18 @@ test("同名キーを環境別の値と単一 target に分離する", () => {
   })).toBe(true);
 });
 
-test("本番専用の SMTP・宛先キーを Preview に配らず、共有 fallback もしない", () => {
+test("本番専用キーを Preview に配らず、CI 予約キーは受け付けて Vercel から除く", () => {
   const production = {
     SMTP_USER: "dummy-smtp-user", SMTP_APP_PASSWORD: "dummy-smtp-password",
     CONTACT_FROM: "dummy-from", CONTACT_TO: "dummy-to",
   };
   expect(evaluateTerraform({
-    data: secrets({ production, preview: { PREVIEW_ONLY: "dummy-preview-only" } }),
+    // 既存のトップレベル予約キーを維持する。全件数の照合で、
+    // このキーを Vercel へ追加する実装も不一致になる。
+    data: secrets({
+      GITHUB_ACTIONS_VERCEL_AUTOMATION_BYPASS_SECRET: "dummy-ci-bypass-only",
+      production, preview: { PREVIEW_ONLY: "dummy-preview-only" },
+    }),
     conditions: matches([
       ...Object.entries(production).map(([key, value]): Entry => ["production", key, value]),
       ["preview", "PREVIEW_ONLY", "dummy-preview-only"],
