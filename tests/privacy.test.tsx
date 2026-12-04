@@ -17,6 +17,11 @@ test("運営者は社名だけを載せる", () => {
   expect(screen.getByText("運営者").nextElementSibling?.textContent).toBe("株式会社セレソン");
 });
 
+test("お問い合わせ窓口を載せる", () => {
+  render(<PrivacyPage />);
+  expect(screen.getByText("お問い合わせ窓口").nextElementSibling?.textContent).toBe("yusuke.ohno@selecao.ai");
+});
+
 // 外部リンクのクリックは GA4 に送られる
 test("外部リンクの URL にクエリとフラグメントがない", () => {
   render(<PrivacyPage />);
