@@ -62,3 +62,13 @@ HCP の認証用環境変数と、サイトへ渡す環境変数は別物。HCP 
 ## Notion の位置付け
 
 README は設計書・マイルストーンの管理先として Notion を挙げている。Notion CMS を本命とする方針は [ADR-006](DECISIONS.md#adr-006-notion-cms-を本命とする) に記録するが、現時点で SDK・データ取得・再ビルド連携は実装されていない。構成図に CMS の通信経路は含めない。Notion 更新は Issue #7 の別担当作業。
+
+## Markdown の文章・実績の読込（Issue #41）
+
+`lib/content.ts` は `server-only` の取得入口。`getServices()`・`getService(id)`・`getCases()` は `content/services/*.md`・`content/cases/*.md` の YAML front matter と本文を検証する。フォルダ・原稿がない場合は空配列（個別取得は `null`）。正式原稿・テスト用ダミーは今回追加していない。既存の `content/home.ts` とトップ画面はこの入口へまだ接続していない。
+
+公開モデル `ContentItem` は `id`・`title`・`summary`・`order`・`published`・`bodyMarkdown`。必須の前4項目と本文、型・未知項目・同種の ID/順序の重複を非公開原稿も含めて検証し、1件でも不正ならファイル名付きの `ContentError` で全体を失敗させる。その後 `published: true` のみを順序昇順で返す。未指定の `published` は非公開。任意の `dummy` は真偽値で、公開との同時指定を拒否する。
+
+YAML は `yaml`、Markdown は `mdast-util-from-markdown` で構文解析する。HTML ノードを拒否するため、コード中の HTML 表記は許可される。リンク・画像は文字参照とエスケープを解釈後に検証し、使用される参照定義と自動リンクも対象。許可する URL は Issue #41 の契約どおりで、`//`・`/\\` と `/` 直後の制御文字を拒否する。取得は毎回同じ処理を通し、一覧と個別で要約を重複管理しない。`contentDir` オプションでテスト用の一時フォルダを指定できる。
+
+Notion への移行時は、この入口の filesystem 読込と YAML/Markdown 変換を Notion の取得・変換へ置き換える。画面側には同じ公開モデルを渡し、公開フィルタと検証は取得境界に残す。Notion の項目対応・認証・キャッシュ・更新契機は ADR-006 のとおり別途決める。本文の表示部品は今回の対象外。

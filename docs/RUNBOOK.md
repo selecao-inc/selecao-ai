@@ -1,5 +1,16 @@
 # RUNBOOK
 
+## Markdown 原稿の編集・反映（Issue #41）
+
+サービスは `content/services/<ファイル名>.md`、実績は `content/cases/<ファイル名>.md` に置く。冒頭を `---` で囲んだ YAML にし、必須の `id`（半角小文字・数字・ハイフン）、空でない `title`・`summary`、0以上の整数 `order` を指定し、続けて空でない Markdown 本文を書く。`published` 未指定・false は非公開。ダミーを検証する原稿は OS の一時フォルダなど `content/` 外に置き、`contentDir` で渡す。原稿には秘密情報を書かない。
+
+1. 正式な内容と、実績なら掲載許諾を人が確認する。公開予定でも確認前は `published: false` とし、公開用ダミーを作らない。
+2. Git の作業ブランチで原稿を変更する。同種内の `id` と `order` は非公開も含め重複不可。許可項目は上の必須項目と真偽値の `published`・`dummy` のみ。raw HTML はコード内の表記以外使えない。リンクは `https:`・`mailto:`・`tel:`・サイト内の `/` パス・`#` を使い、`//`・`/\\`・`/` 直後の制御文字を使わない。
+3. `pnpm install --frozen-lockfile`・`pnpm lint`・`pnpm typecheck`・`pnpm test`・`pnpm build` を個別に実行する。読込の合格シナリオは `pnpm exec vitest run --config tests/scenarios/vitest.config.mts tests/scenarios/issue-41/content.scenario.test.ts --reporter=default`。既定の `content/` も検証するので、原稿追加時はこの検査も実行する。通常の `pnpm test` だけではシナリオは走らない。
+4. 対象 SHA と結果を PR に記録し、必要な独立レビュー・人の承認を得る。マージ後は Git 連携のビルド・配信結果を確認する。静的生成で取得するページには再ビルド後に反映される。
+
+現時点のトップ画面は新しい取得関数を使わないので、この原稿を更新してもトップの表示は変わらない。将来の画面接続後は Preview と反映先の表示を確認する。非公開原稿も検証エラーで読込全体が失敗するため、`ContentError` の対象ファイルを直す。正式原稿の作成・画面接続・配備操作は #41 の実装には含まない。
+
 運用手順。全体構成は [ARCHITECTURE](ARCHITECTURE.md)、決定事項は [DECISIONS](DECISIONS.md)、インフラ定義・セットアップは [infra/README.md](../infra/README.md)。
 
 既存の DNS・ブランチ保護の記録は確認日の時点のもの。環境変数の追加・削除、ドメイン変更、Rollback の手順は文書化のみ。HCP 操作とブランチ保護の確認結果は、各節の確認日・実施者・run を参照する。実施時は人間の承認を得て、対象 commit・plan・反映結果を PR に記録する。
