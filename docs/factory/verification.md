@@ -147,6 +147,38 @@ test("不正データを拒否", async () => {
 
 Vitest 型は Preview から観測できない検査に限定する。上は書式の雛形であり、存在する API の定義ではない。**まだ存在しないモジュールの静的 import は収集エラーになるので使わない。** 実装前は、テスト本文で `existsSync` を expect してから dynamic import するなど、存在しないことを実際の検査失敗として表す。起動・import エラーを成功へ読み替えない。
 
+#### Terraform を評価する Vitest adapter（Issue #103）
+
+Preview から確認できない Terraform の評価には `tests/scenarios/terraform.mts` の `evaluateTerraform` を使う。シナリオからは `../terraform.mts` として import し、base の Vitest 設定が base の adapter に固定する。シナリオ本文は #49 で追加し、この基盤 PR には含めない。
+
+```ts
+import { test, expect } from "vitest";
+import { evaluateTerraform } from "../terraform.mts";
+
+test("ダミー値の評価", () => {
+  expect(evaluateTerraform({
+    data: { "data.sops_file.secrets": { data: { SAMPLE: "dummy-only" } } },
+    conditions: ['data.sops_file.secrets.data["SAMPLE"] == "dummy-only"'],
+  })).toBe(true);
+});
+```
+
+これは adapter の使用例で、#40 の暗号化データ構造・検証対象の確定ではない。`data`・`resources` は対象アドレスと override の値、`variables` は入力変数、`conditions` は Terraform 式の配列、`expectFailures` は拒否を期待する checkable object のアドレス配列。値は Terraform JSON 構文を使い、式には `${...}` を指定する。条件では実 resource の値・target・キー集合や `issensitive(...)` を評価できる。ただし resource の sensitive 属性は provider schema が再付与するため、`value = nonsensitive(...)` や復号結果全体の nonsensitive 化を検出する証拠にはならない。2026-12-04、大野が選択肢1を採用し、provider schema の機密属性を実評価し、投入前の機密性はソースレビューで補う範囲で #103 を合格とすることを決定した（Issue #103・#40 に記録）。投入前の式・local を含む経路で、途中で値や復号結果全体を nonsensitive 化していないことをレビューで確認する。環境名・キー名だけを列挙するための非秘密部分の扱いは区別する。この決定は PR の Approve・マージの指示ではなく、区分 C の人の承認は別途必要である。空マップは `data` の override に `{}` を渡す。未知環境・不正構造の拒否は、実装で定義する variable validation / precondition 等の対象を `expectFailures` に指定する。単なる起動失敗や構文エラーを「拒否」として検査しない。`check.*` は plan では警告にとどまるため adapter が Error にする。未存在キーの直接参照・未宣言 local の参照・定数だけの条件式も Error になるので、キー集合や for 式を使って不一致を表す。拒否の期待と他の条件を同じ検査に混在させず、拒否対象ごとに独立した検査にする。
+
+Vitest job は base の `setup-terraform.mts` で Terraform **1.16.6** を取得し、固定 SHA256 と照合する。対応は CI の Linux amd64 とローカル検証用 macOS arm64。provider は対象の `.terraform.lock.hcl` にある固定版・hash を `init -lockfile=readonly` で検証する。版・検証値の更新はレビュー対象とし、自動で最新を取得しない。
+
+runner は Vitest 起動前に OS の一時ディレクトリへ対象のルート `.tf` と lockfile だけをコピーし、現行の既知の形の `cloud` block を除いて `init -backend=false -input=false -lockfile=readonly` する。state・SOPS 暗号文・元の `.terraform`・利用者の Terraform 設定・認証環境変数は渡さない。`*.tf.json`・`terraform.tfvars`・`*.auto.tfvars`（tfvars の `.json` 版を含む）は自動読込を黙って落とさないよう、存在したら未対応の入力として Error にする。入力の形や版が変わったら推測して続けず error。provider の取得にはネットワークを使うが、実 provider API・HCP plan / apply は呼ばない。初期化時間はログに記録する。
+
+各検査はさらに別の一時ディレクトリで、共通側が生成する1件の `run` を実行する。`command = plan` と github / vercel / sops の `mock_provider` を固定し、import 済み GitHub repository はダミーで override する。シナリオ側から run・command・provider 接続を差し替える入力は公開しない。初期化済み provider を共有し、検査の終了・例外時と runner の終了・例外時にコピーを片付ける。
+
+adapter は `terraform test -json` の完了件数・diagnostic・status・exit code を照合し、成功は `true`、`Test assertion failed` だけの不一致は `false` を返す。`expect_failures` の対象が拒否されなかった場合も、診断が `Missing expected failure` のみで、1件の完了した検査と exit=1 が一致したときだけ仕様不一致の `false` とする。未宣言の対象や対象名の誤記もこの不一致に含まれ、実装後に成功するまで合格しない。対象名のレビューも必要になる。シナリオは戻り値を必ず `expect(...).toBe(true)` で検査する。初期化失敗・起動不能・構文/評価エラー・timeout・不正/欠落 report・件数不一致・別エラーの混在は通常の Error であり、assertion に変換しない。reporter・反転合格・pr-guard の既存判定は変更しない。
+
+既定の Vitest test/hook timeout は **15秒**、runner の子プロセス timeout は **180秒**を維持する。事前 init は最大120秒、各 Terraform 評価は最大10秒で打ち切り、初期化を test/hook 内へ入れない。`.github/scripts/terraform-scenario.test.ts` は固定版の実行と実 Vitest report を使い、成功・不一致・起動不能・評価エラー・拒否の検査と、既存 judge の pass/fail を確認する。実秘密・実 API・HCP state の移行や plan はこの検査の証拠に含まれない。
+
+全 Vitest シナリオが事前 init に依存するため、Terraform を直接使わない検査も registry 障害や版の不一致では Error で止まる。base の固定版と head の required_version を照合するので、両者を同時に上げるだけでは既存 Vitest 回帰を通せない。版上げは対応版を移行する別 factory Issue で手順を承認してから行い、本 PR では自動追従や不一致の許容を設けない。
+
+2026-12-04 JST のローカル実測（macOS arm64、Terraform 1.16.6、現行 infra のダミー override）は、init 1991 ms、成功評価1473 ms、不一致評価557 ms。性能保証ではなく、CI の Linux では同じ実行テストで既定 timeout 内の完了を改めて確認する。
+
 通常の `pnpm test` はシナリオを除外するので、実装前の失敗シナリオが main の `ci` を壊さない。実行には base の Vitest 本体・`tests/scenarios/*config.mts` / reporter を使い、個別対象のファイルだけを CLI 引数で選ぶ。head の依存 install は `--ignore-scripts` で行い、`vitest` import も base に固定する。`.github/` と `tests/scenarios/` の共通部分の変更は factory PR に限る。
 
 `plan` は GitHub API の最新 PR / Issue と差分を取得し、Preview 型には対象 SHA・環境・Vercel bot の成功 deployment と status を照合した HTTPS の `*.vercel.app` origin を渡す。PR 本文の URL、別 SHA、任意ドメイン、URL 内の認証・パス・クエリは受け付けない。Preview が未作成なら10秒間隔で最大60回取得し、取得不能なら失敗。待機中の HTTP 5xx だけは次の試行へ進め、401/403 などは即座に失敗させる。main は同じ SHA の production deployment を使う。GitHub の deployments 投稿が無効なら成功へ代替せず失敗する。実データの環境名は、2026-11-30 の受け入れ確認で、Preview は `Preview`、main は `Production` と確認した（[RUNBOOK](../RUNBOOK.md#受け入れ確認の結果2026-11-30)）。

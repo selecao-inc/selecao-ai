@@ -4,6 +4,7 @@ import { resolve, relative, dirname } from "node:path";
 import { pathToFileURL } from "node:url";
 import { spawnSync } from "node:child_process";
 import { deploymentOrigin } from "./deployment-origin.mts";
+import { prepareTerraform } from "./terraform-scenario.mts";
 import { checkPullRequest, listChangedFiles, scenarioTargets, type GuardInput, type IssueLookup } from "./pr-guard.mts";
 
 export type Issue = Extract<IssueLookup, { ok: true }> & { reason: string | null };
@@ -271,45 +272,54 @@ async function run(subject: string, planFile: string, engine: Scenario["engine"]
     } catch { throw new RunFailure("Preview の事前アクセスが通信エラーまたはタイムアウトになりました"); }
     if (response.status !== 200) throw new RunFailure("Preview の事前アクセス確認に失敗しました（HTTP 200 以外）");
   }
-  for (const group of plan.groups) {
-    const scenarios = group.scenarios.filter((s) => s.engine === engine);
-    if (!scenarios.length) continue;
-    const reportFile = resolve(`.scenario-work/${group.issue}-${engine}.json`);
-    await mkdir(dirname(reportFile), { recursive: true });
-    const sourceRoot = group.source === "head" ? subject : harness;
-    const root = engine === "preview" ? harness : subject;
-    if (sourceRoot !== root) {
-      // symlink は discover で拒否。issue 配下の補助ファイルも同じ相対パスでコピーする。
-      const dir = `tests/scenarios/issue-${group.issue}`;
-      async function copy(path: string) {
-        const source = resolve(sourceRoot, path);
-        const stat = await lstat(source);
-        if (stat.isSymbolicLink()) throw new Error("symlink はコピーできません");
-        if (stat.isDirectory()) {
-          await mkdir(resolve(root, path), { recursive: true });
-          for (const name of await readdir(source)) await copy(`${path}/${name}`);
-        } else await copyFile(source, resolve(root, path));
-      }
-      await copy(dir);
-    }
-    const executable = resolve(harness, "node_modules/.bin", engine === "preview" ? "playwright" : "vitest");
-    const config = resolve(harness, `tests/scenarios/${engine}.config.mts`);
-    const args = engine === "preview" ? ["test", "--config", config, ...scenarios.map((s) => s.file)] :
-      ["run", "--root", subject, "--config", config, ...scenarios.map((s) => s.file)];
-    console.log(JSON.stringify({ command: executable, args, issue: group.issue, files: scenarios.map((s) => s.file) }));
-    const child = spawnSync(executable, args, { cwd: root, env: { ...env, SCENARIO_REPORT: reportFile },
-      timeout: 180_000, stdio: "ignore" });
-    if (child.error) throw new RunFailure("code" in child.error && child.error.code === "ETIMEDOUT"
-      ? "シナリオ実行がタイムアウトしました" : "シナリオプロセスを起動できません");
-    // 生ログは保存しない。エラーの expected/actual や HTTP header が秘密を含む可能性がある。
-    let report: Report;
-    try { report = JSON.parse(await readFile(reportFile, "utf8")); }
-    catch { throw new RunFailure("シナリオ report が未作成または不正です"); }
-    console.log(`issue-${group.issue} ${engine}: planned=${report.planned}, executed=${report.tests.length}, exit=${child.status}`);
-    for (const t of report.tests) console.log(`ID=${t.id} ${t.status}`);
-    results.push({ issue: group.issue, engine, report, exit: child.status });
+  let terraform: ReturnType<typeof prepareTerraform> | undefined;
+  if (engine === "vitest") {
+    if (!env.SCENARIO_TERRAFORM_BINARY) throw new RunFailure("Terraform の固定版が未準備です");
+    try { terraform = prepareTerraform(subject, env.SCENARIO_TERRAFORM_BINARY); }
+    catch { throw new RunFailure("Terraform の事前初期化に失敗しました"); }
+    env.SCENARIO_TERRAFORM_ROOT = terraform.root;
   }
-  await writeFile(output, JSON.stringify(results));
+  try {
+    for (const group of plan.groups) {
+      const scenarios = group.scenarios.filter((s) => s.engine === engine);
+      if (!scenarios.length) continue;
+      const reportFile = resolve(`.scenario-work/${group.issue}-${engine}.json`);
+      await mkdir(dirname(reportFile), { recursive: true });
+      const sourceRoot = group.source === "head" ? subject : harness;
+      const root = engine === "preview" ? harness : subject;
+      if (sourceRoot !== root) {
+        // symlink は discover で拒否。issue 配下の補助ファイルも同じ相対パスでコピーする。
+        const dir = `tests/scenarios/issue-${group.issue}`;
+        async function copy(path: string) {
+          const source = resolve(sourceRoot, path);
+          const stat = await lstat(source);
+          if (stat.isSymbolicLink()) throw new Error("symlink はコピーできません");
+          if (stat.isDirectory()) {
+            await mkdir(resolve(root, path), { recursive: true });
+            for (const name of await readdir(source)) await copy(`${path}/${name}`);
+          } else await copyFile(source, resolve(root, path));
+        }
+        await copy(dir);
+      }
+      const executable = resolve(harness, "node_modules/.bin", engine === "preview" ? "playwright" : "vitest");
+      const config = resolve(harness, `tests/scenarios/${engine}.config.mts`);
+      const args = engine === "preview" ? ["test", "--config", config, ...scenarios.map((s) => s.file)] :
+        ["run", "--root", subject, "--config", config, ...scenarios.map((s) => s.file)];
+      console.log(JSON.stringify({ command: executable, args, issue: group.issue, files: scenarios.map((s) => s.file) }));
+      const child = spawnSync(executable, args, { cwd: root, env: { ...env, SCENARIO_REPORT: reportFile },
+        timeout: 180_000, stdio: "ignore" });
+      if (child.error) throw new RunFailure("code" in child.error && child.error.code === "ETIMEDOUT"
+        ? "シナリオ実行がタイムアウトしました" : "シナリオプロセスを起動できません");
+      // 生ログは保存しない。エラーの expected/actual や HTTP header が秘密を含む可能性がある。
+      let report: Report;
+      try { report = JSON.parse(await readFile(reportFile, "utf8")); }
+      catch { throw new RunFailure("シナリオ report が未作成または不正です"); }
+      console.log(`issue-${group.issue} ${engine}: planned=${report.planned}, executed=${report.tests.length}, exit=${child.status}`);
+      for (const t of report.tests) console.log(`ID=${t.id} ${t.status}`);
+      results.push({ issue: group.issue, engine, report, exit: child.status });
+    }
+    await writeFile(output, JSON.stringify(results));
+  } finally { terraform?.close(); }
 }
 
 async function main() {
