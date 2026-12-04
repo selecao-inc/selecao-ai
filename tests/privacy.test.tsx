@@ -11,6 +11,12 @@ test("GA4 による外部送信の送信先・情報・目的を公表する", (
   for (const term of ["送信先", "送信される情報", "利用目的"]) expect(section.getByText(term)).toBeTruthy();
 });
 
+// 所在地・代表者名は載せない（Issue #91 の決定）
+test("運営者は社名だけを載せる", () => {
+  render(<PrivacyPage />);
+  expect(screen.getByText("運営者").nextElementSibling?.textContent).toBe("株式会社セレソン");
+});
+
 // 外部リンクのクリックは GA4 に送られる
 test("外部リンクの URL にクエリとフラグメントがない", () => {
   render(<PrivacyPage />);
