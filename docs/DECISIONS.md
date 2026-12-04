@@ -91,3 +91,9 @@
 - 理由：人の判断を残したまま、判断後のマージ操作と事実の記録にかかる人の手数を減らすため。
 - 影響：ADR-008 の「`docs/factory/` を CODEOWNERS で大野の所有にする」と、ADR-009 の「聖域は C」「CODEOWNERS は変えない」は、上の事実記録の例外に限りこの決定で置き換える。ADR-007・ADR-008 の「全 PR を人がマージする」は、B・C のマージ操作についてもこの決定で置き換え、マージの判断は人に残す。ほかの聖域の承認（`tests/scenarios/` を含む）とブランチ保護は変えない。
 - 根拠：[Issue #100](https://github.com/selecao-inc/selecao-ai/issues/100)、[Issue #102](https://github.com/selecao-inc/selecao-ai/issues/102)、[PR #101](https://github.com/selecao-inc/selecao-ai/pull/101)、`.github/CODEOWNERS`。
+
+## Issue #41 の決定の実装記録（2026-12-04）
+
+大野決定の「検査の入口と検証ルール」と、同日の「`/` 直後の制御文字も拒否する」を `lib/content.ts` に実装する。新たな CMS 方針の採用は行わない。Markdown + YAML front matter を暫定の原稿形式とし、server-only の取得関数で検証・公開フィルタ・順序を揃える。構文解析ライブラリを使う理由は、複数行 YAML、コード内の表記、参照リンク、文字参照を正規表現だけでは正しく区別できないため。
+
+トップ部品・`content/home.ts` は変更せず、正式原稿や実績も作成しない。印のないダミーや掲載許諾の確認は人の担当であり、機械検証で承認済みとは扱わない。編集・反映は RUNBOOK の Issue #41 節、Notion 移行範囲は ARCHITECTURE の Issue #41 節に記録する。AI 支援範囲: この実装記録と読込・テストは Codex が作成。
