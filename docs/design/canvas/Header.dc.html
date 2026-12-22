@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ヘッダー</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./styles/site.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<header class="ds-header">
+<div class="ds-container ds-header__bar">
+<a class="ds-header__logo" href="Main.dc.html">株式会社セレソン</a>
+<nav class="ds-header__nav" aria-label="メインメニュー">
+<a class="ds-header__link {{ cur.services }}" href="Services.dc.html">サービス</a>
+<a class="ds-header__link {{ cur.faq }}" href="Faq.dc.html">よくある質問</a>
+<a class="ds-header__link {{ cur.company }}" href="Company.dc.html">会社概要</a>
+<a class="ds-header__link {{ cur.news }}" href="News.dc.html">お知らせ</a>
+</nav>
+<a class="ds-btn ds-btn--primary ds-header__cta" href="Contact.dc.html">お問い合わせ</a>
+<button type="button" class="ds-header__burger" aria-label="{{ burgerLabel }}" aria-expanded="{{ open }}" onClick="{{ toggle }}"><sc-if value="{{ open }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 5l10 10M15 5L5 15"/></svg></sc-if><sc-if value="{{ closed }}" hint-placeholder-val="{{ true }}"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h14M3 10h14M3 14h14"/></svg></sc-if></button>
+</div>
+<sc-if value="{{ open }}" hint-placeholder-val="{{ false }}">
+<div class="ds-drawer">
+<nav class="ds-container ds-drawer__nav" aria-label="スマホ用メニュー">
+<a class="ds-drawer__link" href="Services.dc.html">サービス一覧<span aria-hidden="true">→</span></a>
+<div class="ds-drawer__sub">
+<a class="ds-drawer__sublink" href="ServiceAi.dc.html">AI導入・業務自動化・効率化</a>
+<a class="ds-drawer__sublink" href="ServiceIt.dc.html">社内システム対応</a>
+<a class="ds-drawer__sublink" href="ServiceWeb.dc.html">システム・Web開発</a>
+<a class="ds-drawer__sublink" href="ServiceSecurity.dc.html">セキュリティ顧問・相談</a>
+<a class="ds-drawer__sublink" href="ServiceAdvisor.dc.html">IT顧問・相談</a>
+<a class="ds-drawer__sublink" href="ServiceTeam.dc.html">開発チームへの参画</a>
+</div>
+<a class="ds-drawer__link" href="Faq.dc.html">よくある質問<span aria-hidden="true">→</span></a>
+<a class="ds-drawer__link" href="Company.dc.html">会社概要<span aria-hidden="true">→</span></a>
+<a class="ds-drawer__link" href="News.dc.html">お知らせ<span aria-hidden="true">→</span></a>
+<a class="ds-btn ds-btn--primary ds-btn--block" href="Contact.dc.html">お問い合わせ</a>
+<a class="ds-drawer__minor" href="Privacy.dc.html">プライバシーポリシー</a>
+</nav>
+</div>
+</sc-if>
+</header>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"current": {"editor": "enum", "options": ["none", "services", "faq", "company", "news"], "default": "none"}, "open": {"editor": "boolean", "default": false}, "$preview": {"width": 1440, "height": 80}}'>
+class Component extends DCLogic {
+renderVals() {
+const c = this.props.current ?? 'none';
+const open = (this.state && this.state.open) ?? (this.props.open ?? false);
+const cur = { services: '', faq: '', company: '', news: '' };
+if (cur[c] !== undefined) cur[c] = 'is-current';
+return { cur, open, closed: !open, burgerLabel: open ? 'メニューを閉じる' : 'メニューを開く', toggle: () => this.setState({ open: !open }) };
+}
+}
+</script>
+</body>
+</html>

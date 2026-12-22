@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>会社概要｜株式会社セレソン</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./styles/site.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./favicon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 100%; background: #FFFFFF; color: #16170F; font-family: 'Noto Sans JP', system-ui, sans-serif; font-size: 16px; line-height: 1.8">
+<dc-import name="Header" current="company" hint-size="100%,80px"></dc-import>
+<section style="background: #FFFFFF">
+<div style="max-width: 1200px; margin: 0 auto; padding: 72px 32px 64px; display: flex; flex-direction: column; gap: 14px">
+<nav aria-label="パンくずリスト" style="font-size: 13px; color: #55574F"><a href="Main.dc.html" style="color: #55574F">トップ</a><span aria-hidden="true" style="margin: 0 8px">›</span><span>会社概要</span></nav>
+<p style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 14px; font-weight: 500; letter-spacing: 0.12em; color: #16170F">PROFILE</p>
+<h1 style="margin: 0; font-size: 46px; line-height: 1.35; font-weight: 700">会社概要</h1>
+<p style="margin: 0; max-width: 680px; font-size: 17px; color: #3E4038">株式会社セレソンの会社概要です。</p>
+</div>
+</section>
+<section style="background: #FFFFFF"><div style="max-width: 1200px; margin: 0 auto; padding: 88px 32px 104px; display: flex; flex-wrap: wrap; gap: 40px 80px">
+<div style="flex: 1 1 280px; min-width: 0"><h2 style="margin: 0; font-size: 30px; line-height: 1.4; font-weight: 700">会社概要</h2></div>
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<dl style="margin: 0; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; flex-wrap: wrap; gap: 4px 32px; padding: 20px 32px; border: 1px solid #DDDBD1; border-radius: 20px"><dt style="flex: 0 0 160px; color: #55574F; font-size: 15px">会社名</dt><dd style="flex: 1 1 320px; margin: 0">株式会社セレソン（Selecao Inc.）</dd></div>
+<div style="display: flex; flex-wrap: wrap; gap: 4px 32px; padding: 20px 32px; border: 1px solid #DDDBD1; border-radius: 20px"><dt style="flex: 0 0 160px; color: #55574F; font-size: 15px">法人番号</dt><dd style="flex: 1 1 320px; margin: 0">1011701024203</dd></div>
+<div style="display: flex; flex-wrap: wrap; gap: 4px 32px; padding: 20px 32px; border: 1px solid #DDDBD1; border-radius: 20px"><dt style="flex: 0 0 160px; color: #55574F; font-size: 15px">設立</dt><dd style="flex: 1 1 320px; margin: 0">2021年3月12日</dd></div>
+<div style="display: flex; flex-wrap: wrap; gap: 4px 32px; padding: 20px 32px; border: 1px solid #DDDBD1; border-radius: 20px"><dt style="flex: 0 0 160px; color: #55574F; font-size: 15px">代表者</dt><dd style="flex: 1 1 320px; margin: 0">代表取締役　大野 雄亮</dd></div>
+<div style="display: flex; flex-wrap: wrap; gap: 4px 32px; padding: 20px 32px; border: 1px solid #DDDBD1; border-radius: 20px"><dt style="flex: 0 0 160px; color: #55574F; font-size: 15px">事業内容</dt><dd style="flex: 1 1 320px; margin: 0">AI導入・業務自動化・効率化／社内システム対応／システム・Web開発／セキュリティ顧問・相談／IT顧問・相談／開発チームへの参画</dd></div>
+<div style="display: flex; flex-wrap: wrap; gap: 4px 32px; padding: 20px 32px; border: 1px solid #DDDBD1; border-radius: 20px"><dt style="flex: 0 0 160px; color: #55574F; font-size: 15px">取引金融機関</dt><dd style="flex: 1 1 320px; margin: 0">三井住友銀行</dd></div>
+<div style="display: flex; flex-wrap: wrap; gap: 4px 32px; padding: 20px 32px; border: 1px solid #DDDBD1; border-radius: 20px"><dt style="flex: 0 0 160px; color: #55574F; font-size: 15px">インボイス登録番号</dt><dd style="flex: 1 1 320px; margin: 0">T1011701024203</dd></div>
+</dl>
+<p style="margin: 0; font-size: 13px; color: #55574F">※2026年12月時点</p>
+</div>
+</div>
+</section>
+<dc-import name="CtaBand" hint-size="100%,260px"></dc-import>
+<dc-import name="Footer" hint-size="100%,330px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#16170F","options":["#16170F","#2B2C24","#3E4038"]},"$preview":{"width":1440,"height":1860}}'>
+class Component extends DCLogic {
+renderVals() {
+return { accent: this.props.accent ?? '#16170F' };
+}
+}
+</script>
+</body>
+</html>
