@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>お問い合わせ｜株式会社セレソン</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./styles/site.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./favicon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 100%; background: #FFFFFF; color: #16170F; font-family: 'Noto Sans JP', system-ui, sans-serif; font-size: 16px; line-height: 1.8">
+<dc-import name="Header" current="none" hint-size="100%,80px"></dc-import>
+<section style="background: #FFFFFF">
+<div style="max-width: 1200px; margin: 0 auto; padding: 72px 32px 64px; display: flex; flex-direction: column; gap: 14px">
+<nav aria-label="パンくずリスト" style="font-size: 13px; color: #55574F"><a href="Main.dc.html" style="color: #55574F">トップ</a><span aria-hidden="true" style="margin: 0 8px">›</span><span>お問い合わせ</span></nav>
+<p style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 14px; font-weight: 500; letter-spacing: 0.12em; color: #16170F">CONTACT</p>
+<h1 style="margin: 0; font-size: 46px; line-height: 1.35; font-weight: 700">お問い合わせ</h1>
+<p style="margin: 0; max-width: 680px; font-size: 17px; color: #3E4038">サービスに関するご相談・お見積りは、以下のフォームからお送りください。</p>
+</div>
+</section>
+<section style="background: #FFFFFF">
+<div class="ct-body" style="max-width: 1200px; margin: 0 auto; padding: 88px 32px 104px; display: flex; flex-wrap: wrap; gap: 48px 80px">
+<div style="flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+<h2 style="margin: 0; font-size: 26px; line-height: 1.5; font-weight: 700">入力フォーム</h2>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 15px; color: #3E4038">
+<li style="display: flex; gap: 10px"><span aria-hidden="true" style="flex: 0 0 auto; width: 6px; height: 6px; margin-top: 11px; border-radius: 50%; background: #16170F"></span><span>ご相談・お見積りは無料です</span></li>
+<li style="display: flex; gap: 10px"><span aria-hidden="true" style="flex: 0 0 auto; width: 6px; height: 6px; margin-top: 11px; border-radius: 50%; background: #16170F"></span><span>2営業日以内を目安にご返信します</span></li>
+<li style="display: flex; gap: 10px"><span aria-hidden="true" style="flex: 0 0 auto; width: 6px; height: 6px; margin-top: 11px; border-radius: 50%; background: #16170F"></span><span>内容が固まっていない段階でも構いません</span></li>
+</ul>
+<p style="margin: 0; font-size: 15px; color: #3E4038">ご依頼の前に、<a href="Faq.dc.html">よくある質問</a>もご覧ください。</p>
+</div>
+<form style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; flex-wrap: wrap; gap: 22px">
+<div style="flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<label for="f-name" style="font-size: 15px; font-weight: 500">お名前（必須）</label>
+<input id="f-name" type="text" required autocomplete="name" style="min-height: 48px; padding: 0 14px; border: 1px solid #A9A79C; border-radius: 16px; font-size: 16px; font-family: inherit; background: #FFFFFF">
+</div>
+<div style="flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<label for="f-mail" style="font-size: 15px; font-weight: 500">メールアドレス（必須）</label>
+<input id="f-mail" type="email" required autocomplete="email" style="min-height: 48px; padding: 0 14px; border: 1px solid #A9A79C; border-radius: 16px; font-size: 16px; font-family: inherit; background: #FFFFFF">
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 22px">
+<div style="flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<label for="f-tel" style="font-size: 15px; font-weight: 500">電話番号</label>
+<input id="f-tel" type="tel" autocomplete="tel" style="min-height: 48px; padding: 0 14px; border: 1px solid #A9A79C; border-radius: 16px; font-size: 16px; font-family: inherit; background: #FFFFFF">
+</div>
+<div style="flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<label for="f-company" style="font-size: 15px; font-weight: 500">会社名</label>
+<input id="f-company" type="text" autocomplete="organization" style="min-height: 48px; padding: 0 14px; border: 1px solid #A9A79C; border-radius: 16px; font-size: 16px; font-family: inherit; background: #FFFFFF">
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<label for="f-site" style="font-size: 15px; font-weight: 500">Webサイト</label>
+<input id="f-site" type="url" placeholder="https://" style="min-height: 48px; padding: 0 14px; border: 1px solid #A9A79C; border-radius: 16px; font-size: 16px; font-family: inherit; background: #FFFFFF">
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<label for="f-source" style="font-size: 15px; font-weight: 500">どこで知りましたか？</label>
+<select id="f-source" style="min-height: 48px; padding: 0 14px; border: 1px solid #A9A79C; border-radius: 16px; font-size: 16px; font-family: inherit; background: #FFFFFF">
+<option value="">選択してください</option>
+<option>検索エンジン</option>
+<option>SNS</option>
+<option>知人・取引先からの紹介</option>
+<option>当社サービス・制作物</option>
+<option>その他</option>
+</select>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<label for="f-topic" style="font-size: 15px; font-weight: 500">お問い合わせ種別</label>
+<select id="f-topic" style="min-height: 48px; padding: 0 14px; border: 1px solid #A9A79C; border-radius: 16px; font-size: 16px; font-family: inherit; background: #FFFFFF">
+<option value="">選択してください</option>
+<option>AI導入・業務自動化・効率化</option>
+<option>社内システム対応</option>
+<option>システム・Web開発</option>
+<option>セキュリティ顧問・相談</option>
+<option>IT顧問・相談</option>
+<option>開発チームへの参画</option>
+<option>パートナーシップのご提案</option>
+<option>その他</option>
+</select>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<label for="f-msg" style="font-size: 15px; font-weight: 500">お問い合わせ内容（必須）</label>
+<textarea id="f-msg" required rows="7" maxlength="2000" style="padding: 12px 14px; border: 1px solid #A9A79C; border-radius: 16px; font-size: 16px; font-family: inherit; line-height: 1.7; background: #FFFFFF; resize: vertical"></textarea>
+</div>
+<label style="display: flex; align-items: flex-start; gap: 10px; font-size: 15px; color: #3E4038; cursor: pointer"><input type="checkbox" required style="width: 20px; height: 20px; margin: 4px 0 0; accent-color: #16170F; flex: 0 0 auto"><span><a href="Privacy.dc.html">プライバシーポリシー</a>を確認し、個人情報の取り扱いに同意します（必須）</span></label>
+<a href="ContactConfirm.dc.html" style="align-self: flex-start; min-height: 52px; padding: 0 36px; border-radius: 999px; background: {{accent}}; color: #FFFFFF; font-size: 16px; font-weight: 500; font-family: inherit; text-decoration: none; display: inline-flex; align-items: center">入力内容を確認する</a>
+</form>
+</div>
+</section>
+<dc-import name="Footer" hint-size="100%,330px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#16170F","options":["#16170F","#2B2C24","#3E4038"]},"$preview":{"width":1440,"height":2000}}'>
+class Component extends DCLogic {
+renderVals() {
+return { accent: this.props.accent ?? '#16170F' };
+}
+}
+</script>
+</body>
+</html>
