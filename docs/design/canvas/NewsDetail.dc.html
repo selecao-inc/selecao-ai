@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>コーポレートサイトを公開しました｜株式会社セレソン</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./styles/site.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./favicon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 100%; background: #FFFFFF; color: #16170F; font-family: 'Noto Sans JP', system-ui, sans-serif; font-size: 16px; line-height: 1.8">
+<dc-import name="Header" current="news" hint-size="100%,80px"></dc-import>
+<section style="background: #FFFFFF">
+<div style="max-width: 1200px; margin: 0 auto; padding: 72px 32px 64px; display: flex; flex-direction: column; gap: 14px">
+<nav aria-label="パンくずリスト" style="font-size: 13px; color: #55574F"><a href="Main.dc.html" style="color: #55574F">トップ</a><span aria-hidden="true" style="margin: 0 8px">›</span><a href="News.dc.html" style="color: #55574F">お知らせ</a><span aria-hidden="true" style="margin: 0 8px">›</span><span>コーポレートサイトを公開しました</span></nav>
+<p style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 14px; font-weight: 500; letter-spacing: 0.12em; color: #16170F">NEWS</p>
+<h1 style="margin: 0; font-size: 46px; line-height: 1.35; font-weight: 700">コーポレートサイトを公開しました</h1>
+</div>
+</section>
+<section style="background: #FFFFFF"><div style="max-width: 800px; margin: 0 auto; padding: 24px 32px 104px; display: flex; flex-direction: column; gap: 32px"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="font-family: 'Space Grotesk', sans-serif; font-size: 15px; color: #55574F">2027.01.05</span><span style="padding: 1px 12px; border: 1px solid #EFE6C0; border-radius: 999px; font-size: 13px; color: #3E4038; background: #FFF8D9">お知らせ</span></div><div style="display: flex; flex-direction: column; gap: 20px; font-size: 17px; line-height: 2"><p style="margin: 0">このたび、株式会社セレソンのコーポレートサイトを公開しました。</p><p style="margin: 0">AIの導入や業務の自動化、セキュリティ対策から、社内のIT、システム・Web開発まで、ITまわりの「困った」をまとめてご相談いただけます。</p><h2 style="margin: 12px 0 0; font-size: 22px; line-height: 1.5">ご相談の受付について</h2><p style="margin: 0">ご相談・お見積りは無料です。内容が固まっていない段階でも構いません。お問い合わせフォームからお気軽にお送りください。</p><p style="margin: 0">今後ともよろしくお願いいたします。</p></div><nav aria-label="前後のお知らせ" style="display: flex; flex-wrap: wrap; gap: 12px; padding-top: 24px; border-top: 1px solid #DDDBD1"><a href="News.dc.html" style="flex: 1 1 260px; display: flex; flex-direction: column; gap: 4px; padding: 18px 24px; border: 1px solid #DDDBD1; border-radius: 20px; color: #16170F; text-decoration: none"><span style="font-size: 13px; color: #55574F">← 前のお知らせ</span><span>[ お知らせのタイトル ]</span></a><a href="News.dc.html" style="flex: 1 1 260px; display: flex; flex-direction: column; gap: 4px; padding: 18px 24px; border: 1px solid #DDDBD1; border-radius: 20px; color: #16170F; text-decoration: none; text-align: right"><span style="font-size: 13px; color: #55574F">次のお知らせ →</span><span>[ お知らせのタイトル ]</span></a></nav><div><a href="News.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; border-radius: 999px; border: 1px solid #EFE6C0; background: #FFF8D9; color: #16170F; text-decoration: none; font-weight: 500">お知らせ一覧へ</a></div></div></section>
+<dc-import name="Footer" hint-size="100%,330px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#16170F","options":["#16170F","#2B2C24","#3E4038"]},"$preview":{"width":1440,"height":1502}}'>
+class Component extends DCLogic {
+renderVals() {
+return { accent: this.props.accent ?? '#16170F' };
+}
+}
+</script>
+</body>
+</html>
