@@ -10,7 +10,33 @@ const root = mkdtempSync(resolve(".scenario-work/reporter-fixtures-"));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 const harness = process.cwd();
 
-function fixture(engine: "vitest" | "preview", name: string, code: string, shared = true) {
+describe("対象 checkout の alias と TSX", () => {
+  const files = {
+    "components/ui/Header.tsx": 'import { label } from "@/content/scenario-fixture"; export function Header() { return <header>{label}</header>; }',
+    "content/scenario-fixture.ts": 'export const label = "subject-only";',
+  };
+  it.each([true, false])("入れ子 alias を評価して正誤を判定する: %s", (correct) => {
+    const r = fixture("vitest", `alias-${correct}`, `import { Header } from '@/components/ui/Header';
+      test('tsx', () => { expect(Header().props.children).toBe('${correct ? "subject-only" : "wrong"}'); });`, true, files);
+    expect(r.exit).toBe(correct ? 0 : 1);
+    expect(r.report.error).toBe(false);
+    expect(r.report.planned).toBe(1);
+    expect(r.report.tests.map((t) => t.status)).toEqual([correct ? "passed" : "assertion"]);
+    expect(judgeReports([r], "pass")).toBe(correct);
+    expect(judgeReports([r], "fail")).toBe(!correct);
+  }, 40_000);
+  it("解決不能な入れ子 import は error で反転合格しない", () => {
+    const r = fixture("vitest", "alias-missing", "import { Header } from '@/components/ui/Header'; test('tsx', () => { expect(Header()).toBeTruthy(); });", true, {
+      "components/ui/Header.tsx": files["components/ui/Header.tsx"],
+    });
+    expect(r.exit).toBe(1);
+    expect(r.report.error).toBe(true);
+    expect(judgeReports([r], "pass")).toBe(false);
+    expect(judgeReports([r], "fail")).toBe(false);
+  }, 40_000);
+});
+
+function fixture(engine: "vitest" | "preview", name: string, code: string, shared = true, subjectFiles: Record<string, string> = {}) {
   const dir = resolve(root, `${engine}-${name}`);
   const scenarios = resolve(dir, "tests/scenarios");
   mkdirSync(resolve(scenarios, "issue-99999"), { recursive: true });
@@ -25,11 +51,16 @@ function fixture(engine: "vitest" | "preview", name: string, code: string, share
     mkdirSync(resolve(dir, ".github/scripts"), { recursive: true });
     copyFileSync(resolve(harness, ".github/scripts/deployment-origin.mts"), resolve(dir, ".github/scripts/deployment-origin.mts"));
   }
+  for (const [path, contents] of Object.entries(subjectFiles)) {
+    const target = resolve(dir, path);
+    mkdirSync(resolve(target, ".."), { recursive: true });
+    writeFileSync(target, contents);
+  }
   const file = resolve(scenarios, `issue-99999/a.scenario.${engine === "vitest" ? "test" : "spec"}.ts`);
   writeFileSync(file, `import { test, expect } from '${engine === "vitest" ? "vitest" : shared ? "../preview.mts" : "@playwright/test"}';\n${code}`);
   const output = resolve(dir, "report.json");
   const result = spawnSync(resolve(harness, `node_modules/.bin/${engine === "vitest" ? "vitest" : "playwright"}`),
-    [engine === "vitest" ? "run" : "test", "--config", resolve(scenarios, `${engine}.config.mts`)],
+    [engine === "vitest" ? "run" : "test", "--config", engine === "vitest" ? resolve(harness, "tests/scenarios/vitest.config.mts") : resolve(scenarios, `${engine}.config.mts`)],
     { cwd: dir, env: { ...process.env, SCENARIO_REPORT: output,
       PREVIEW_ORIGIN: "https://fixture.vercel.app", VERCEL_AUTOMATION_BYPASS_SECRET: "fixture-key" }, encoding: "utf8", timeout: 30_000 });
   const report = JSON.parse(readFileSync(output, "utf8")) as Report;
