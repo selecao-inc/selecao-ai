@@ -472,10 +472,10 @@ Vercel の Domains 画面で両ドメインが「Valid Configuration」になり
 
 ### #40 の既存 NOTION_TOKEN の移行（人が1回行う）
 
-2026-12-24、大野が既存 NOTION_TOKEN を production のみへ配ると決定した。次を大野自身のターミナルで実行する。AI は復号・値の取得・移動をしない。ターミナルの記録やエディタのバックアップに平文を残さず、値をチャットに貼らない。
+2026-12-24、大野が既存 NOTION_TOKEN を production のみへ配ると決定した。対象 Issue の作業ブランチのリポジトリルートから、次を大野自身のターミナルで実行する。AI は復号・値の取得・移動をしない。ターミナルの記録やエディタのバックアップに平文を残さず、値をチャットに貼らない。
 
 ```bash
-cd /Users/ohnoyusuke/orca/workspaces/selecao-ai/issue-40-env-split/infra
+cd infra
 SOPS_AGE_KEY_FILE="$HOME/.config/sops/age/keys.txt" sops secrets.enc.yaml
 ```
 
