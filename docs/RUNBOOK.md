@@ -287,7 +287,7 @@ CI 障害または CODEOWNERS の承認不能で全員がマージできない�
 2. GitHub の Settings → Branches で main の保護を編集し、管理者への適用（`enforce_admins`）・障害中の必須チェック・承認不能な CODEOWNERS 承認要件のうち、復旧に必要なものだけを一時的に外す。保護ルール全体は削除しない
 3. 人間の管理者が修正 PR を Squash でマージする
 4. 直後に HCP Terraform で **Plan only** を実行し、一時変更を Terraform の定義へ戻す差分と、意図しない差分がないことを確認する。VCS トリガー設定は未確認のため、自動 run の有無に依存せず手動で確認する。手動 run は最新 commit を取得しないので、対象の構成が復旧させる main の Terraform 定義であることも確認する
-5. 保護を戻す run を反映する。HCP は Auto-apply OFF のため、どの run も plan の後に確認待ち（Needs attention）で止まり、自動では反映されない。確認待ちの run があるあいだ、HCP は次の run を始めない
+5. 保護を戻す run を反映する。HCP は Auto-apply OFF のため、apply できる run（マージで作られる run と Plan and apply）は plan の後に確認待ち（Needs attention）で止まり、自動では反映されない。その run が確認待ちのあいだ、HCP は次の apply できる run を始めない。手順4の Plan only は apply できず、待ち行列を無視して実行できる（[Run modes and options](https://developer.hashicorp.com/terraform/cloud-docs/workspaces/run/modes-and-options)）
    - 手順3のマージで作られた run が確認待ちで残っていれば、その run の plan が手順4で確かめた内容と同じことを確かめ、大野が Confirm & apply する
    - 残っていなければ、HCP で **Plan and apply (standard)** を実行する。確認待ちになった run の plan が手順4で確かめた内容と同じことを確かめ、大野が Confirm & apply する
    - 事前確認には必ず Plan only を使う。run が Applied になったことを確かめる

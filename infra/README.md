@@ -21,12 +21,12 @@ DNS はお名前.com で手作業管理（[docs/RUNBOOK.md](../docs/RUNBOOK.md)�
 ## 反映の流れ
 
 1. `infra/` を変更して PR を出す
-2. HCP Terraform が PR に plan を出す（PR のチェック）。**plan が唯一のレビュー機会**なので、作成・変更・削除の内容を必ず確認する
-3. main にマージすると、HCP Terraform の run が plan を作る。Auto-apply は OFF のため、run は plan の後に確認待ち（Needs attention）で止まり、自動では反映されない
-4. 大野が HCP でその run の plan を確かめ、Confirm & apply する
+2. HCP Terraform が PR に plan を出す（PR のチェック）。作成・変更・削除の内容を必ず確認する
+3. main にマージすると、HCP Terraform が apply できる run を作り、plan を出す。Auto-apply は OFF のため、この run は plan の後に確認待ち（Needs attention）で止まり、自動では反映されない
+4. 大野が HCP でその run の plan を確かめ、Confirm & apply する。マージ後の plan も、反映前に確かめる機会になる
 5. run が Applied になったことと、反映の結果を確かめる
 
-Auto-apply を OFF のまま運用するのは大野の決定（2026-12-24、[Issue #159](https://github.com/selecao-inc/selecao-ai/issues/159)、[ADR-011](../docs/DECISIONS.md#adr-011-hcp-の-auto-apply-を-off-のまま運用する)）。確認待ちの run があるあいだ、HCP はそのワークスペースで次の run を始めない（[UI and VCS-driven run workflow](https://developer.hashicorp.com/terraform/cloud-docs/workspaces/run/ui)）。
+Auto-apply を OFF のまま運用するのは大野の決定（2026-12-24、[Issue #159](https://github.com/selecao-inc/selecao-ai/issues/159)、[ADR-011](../docs/DECISIONS.md#adr-011-hcp-の-auto-apply-を-off-のまま運用する)）。apply できる run（Plan and apply）が確認待ちのあいだ、HCP はそのワークスペースで次の apply できる run を始めない（[UI and VCS-driven run workflow](https://developer.hashicorp.com/terraform/cloud-docs/workspaces/run/ui)）。Plan only（speculative plan）は apply できず、ワークスペースの run の待ち行列を無視するため、確認待ちの run があっても実行できる（[Run modes and options](https://developer.hashicorp.com/terraform/cloud-docs/workspaces/run/modes-and-options)）。
 
 手元で `terraform apply` はしない。plan は HCP の PR チェックで確認する。明示的に許可された場合のみ、HCP 接続済みの CLI から `terraform plan`（`-out` なしの speculative plan）を実行する。
 
