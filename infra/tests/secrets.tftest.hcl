@@ -96,7 +96,7 @@ run "nested_reserved_key" {
     target = data.sops_file.secrets
     values = {
       data = { "preview.GITHUB_ACTIONS_VERCEL_AUTOMATION_BYPASS_SECRET" = "fixture-only" }
-      raw = jsonencode({ production = {}, preview = { GITHUB_ACTIONS_VERCEL_AUTOMATION_BYPASS_SECRET = "fixture-only" } })
+      raw  = jsonencode({ production = {}, preview = { GITHUB_ACTIONS_VERCEL_AUTOMATION_BYPASS_SECRET = "fixture-only" } })
     }
   }
   expect_failures = [data.sops_file.secrets]
