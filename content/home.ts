@@ -64,19 +64,10 @@ export const DEMO = {
   flowDone: "公開しました",
 } as const;
 
+// ヘッダー・フッターの文言は共通部品へ移した（content/site.ts、#119）
 export const SITE = {
-  name: "SELECAO",
-  nameKana: "セレソン",
-  company: "株式会社セレソン",
-  copyright: "© SELECAO Inc.",
   contactLabel: "相談する",
 } as const;
-
-export const NAV = [
-  { label: "サービス", href: "#services" },
-  { label: "事例", href: "#cases" },
-  { label: "会社概要", href: "#about" },
-] as const;
 
 export const HERO = {
   heading: "AI で、何を変えますか？",
@@ -126,23 +117,4 @@ export const CASES = {
 export const CONTACT = {
   heading: "まずは、いまの状況を聞かせてください",
   body: "社内に AI に詳しい人がいなくても大丈夫です。",
-} as const;
-
-export const FOOTER = {
-  menus: [
-    {
-      label: "フッターメニュー",
-      links: [
-        { label: "トップ", href: "/" },
-        { label: "サービス", href: "#services" },
-      ],
-    },
-    {
-      label: "会社",
-      links: [
-        { label: "会社概要", href: "#about" },
-        { label: "お問い合わせ", href: "#contact" },
-      ],
-    },
-  ],
 } as const;

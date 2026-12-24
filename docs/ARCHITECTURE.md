@@ -1,6 +1,6 @@
 # ARCHITECTURE
 
-M1 の基盤と M2 のトップページの構成。根拠は [AGENTS.md](../AGENTS.md)、[package.json](../package.json)、[Next.js 設定](../next.config.ts)、[infra](../infra/README.md)、[CI](../.github/workflows/ci.yml)。外部サービスの実設定をこの文書作成時に再確認したものではない。
+M1 の基盤と M2 のデザインの基盤・トップページの構成。根拠は [AGENTS.md](../AGENTS.md)、[package.json](../package.json)、[Next.js 設定](../next.config.ts)、[infra](../infra/README.md)、[CI](../.github/workflows/ci.yml)。外部サービスの実設定をこの文書作成時に再確認したものではない。
 
 ## 構成図
 
@@ -37,7 +37,7 @@ HCP の認証用環境変数と、サイトへ渡す環境変数は別物。HCP 
 | 選定 | 現状と採用理由 |
 |---|---|
 | Next.js / React / TypeScript | `app/` の App Router に画面・layout・metadata を集約し、Vercel の `nextjs` プロジェクトで配信する。ページはトップ `/` のみで（構成は下の「ページ構成」）、リクエストごとのデータ取得はなく、ビルド時に静的生成される。静的生成方針は `AGENTS.md` にあるが、`output: "export"` の設定ではない |
-| Tailwind CSS v4 | `app/globals.css` と画面のユーティリティクラスでスタイルを記述。色・差し色・アニメーション・スマートフォンの切り替え幅（`sp:` = 幅 760px 以下）は `globals.css` の `@theme` / `@custom-variant` に集約する。CSS 処理は `next.config.ts` の Turbopack 設定にある |
+| Tailwind CSS v4 | `app/globals.css` と画面のユーティリティクラスでスタイルを記述。デザインのトークン（色・文字・余白・角丸・影・動き）とスマートフォンの切り替え幅（`sp:` = 幅 760px 以下）は `globals.css` の `@theme` / `@custom-variant` に集約する（下の「デザインの基盤」）。CSS 処理は `next.config.ts` の Turbopack 設定にある |
 | pnpm / 固定依存 | `packageManager` と lockfile に基づく frozen install を CI と開発で共用し、意図しない版の差を避ける。Node は `engines.node` を正とする |
 | ESLint / TypeScript / Vitest | lint・型・画面テスト・build を同じ `ci` job で検証する。画面テストは `tests/page.test.tsx` |
 | Terraform + HCP Terraform | GitHub・Vercel の管理対象を PR の差分と plan でレビューし、state と実行を HCP に集約する |
@@ -45,19 +45,53 @@ HCP の認証用環境変数と、サイトへ渡す環境変数は別物。HCP 
 
 版の正本は `package.json`、`pnpm-lock.yaml`、`infra/versions.tf`、`infra/.terraform.lock.hcl`。数値の一覧は重複管理しない。
 
+## デザインの基盤（Issue #119）
+
+決定値の正本は [docs/design/README.md](design/README.md)（キャンバスの控え）。実装ではトークンを `app/globals.css` の `@theme` に置き、ページ・部品は色コードや px を直書きせずにクラスで参照する。
+
+| トークン（デザイン） | `@theme` の変数 | クラスの例 |
+|---|---|---|
+| 色 `--c-*` | `--color-bg`・`--color-primary`・`--color-on-primary`・`--color-secondary`・`--color-secondary-line`・`--color-ink`・`--color-ink-2`・`--color-sub`・`--color-faint`・`--color-line`・`--color-line-2`・`--color-muted` | `bg-primary`、`text-ink-2`、`border-line` |
+| 文字 `--fs-*` | `--text-display`・`--text-h2`・`--text-h3`・`--text-lead`・`--text-body`・`--text-small`・`--text-caption`、`--leading-body`・`--leading-heading` | `text-display`、`text-small`、`leading-body` |
+| 書体 | `--font-sans`（Noto Sans JP）・`--font-en`（Space Grotesk）。どちらも `next/font/google` | `font-en` |
+| 余白 | `--container-content`・`--spacing-gutter`・`--spacing-section-y`・`--spacing-hero-y`・`--spacing-header-h` | `max-w-content`、`px-gutter`、`py-section-y`、`min-h-header-h` |
+| 角丸・影・動き | `--radius-pill`・`--radius-card`・`--radius-panel`・`--radius-field`、`--shadow-hover`・`--shadow-btn`・`--shadow-float`、`--ease-spring` | `rounded-card`、`shadow-btn`、`ease-spring` |
+
+- **スマホ（760px 以下）**: 境目は `sp:` の1つだけ。PC とスマホで変わる値（文字・gutter・section-y・hero-y・header-h）は `globals.css` の `:root` の上書きで切り替え、ページで書き分けない
+- **動き**: ボタンはホバー・フォーカスで弾み、リンクのカードは浮く（`motion-safe:` のときだけ）。スクロールで浮かび上がる動きは `rise` クラス（`animation-timeline: view()` の対応ブラウザだけ）。`prefers-reduced-motion: reduce` ではどれも動かさず、最初から表示する
+- **旧トップ専用の値**: `--color-dummy`・`--color-accent`・会話デモのアニメーションは #124 でトップを置き換えるときに消す
+
+共通部品は `components/ui/`、その文言とリンク先は `content/site.ts`。
+
+| 部品 | 役割 |
+|---|---|
+| `Header` | クライアントコンポーネント。PC はメニュー横並び＋お問い合わせ、現在地に下線（`aria-current="page"`）。スマホは ≡ でドロワー（サービス6件・FAQ・会社概要・お知らせ・お問い合わせ・プライバシー）を開き、`aria-expanded` を切り替える。Esc・中のリンクで閉じる。`current` を省くと URL（`usePathname`）から現在地を決める |
+| `Footer` | PC は4列。スマホは社名の下にサービス（2列）→ 会社・お問い合わせ。リンクの高さ 44px |
+| `PageHeader` | 各ページの先頭。パンくず（トップから。今のページはリンクにしない）・英字ラベル・h1・リード |
+| `CtaBand` | 相談への誘導。スマホはボタンを横幅いっぱいに |
+| `Button` | `variant`（primary／secondary）・`size`（md／sm／nav／lg）・`block`。リンクとして描く |
+| `Tag`・`Card` | タグ。カードは `href` を付けるとリンクになり、ホバーで浮く |
+| `Scroller` | クライアントコンポーネント。PC は `className` のとおり並べ、スマホは1件ずつ横スワイプ（幅86%・スナップ）＋右上の ← →。端の矢印は押せない色。`fit` で高さを表示中の1件に合わせる。reduce では高さの動きとスクロールの動きを止める |
+
+`app/layout.tsx` が全ページに `Header`・`Footer` を置き、各ページは `<main>` から書く。ファビコンはひらがな「せ」（`public/favicon.svg`・`public/favicon-180.png`。`metadata.icons` で読み込む）。
+
+layout の担当範囲: #119 は書体・`metadata` の `title`・`description`・`icons`・`Header`／`Footer` の配置を持つ。#42 の BotID の初期設定や #122 のヘッダー設定（`next.config.ts`）は、この配置を変えずに足す。動的な params を `generateStaticParams` なしで使うページを足すときは、`usePathname` のため `Header` を `Suspense` で囲む必要がある（cacheComponents の制約）。
+
+サービス詳細の URL は `/services/<ID>`（#120 のサービス ID: ai／it／web／security／advisor／team）。ページ本体は #125〜#129 で作るため、この時点ではヘッダー・フッターのリンク先の多くはまだ 404 になる。
+
 ## ページ構成
 
-トップページはデザイン案G（[Issue #37](https://github.com/selecao-inc/selecao-ai/issues/37)）。文言・事例は仮のもので、ダミーの表示を含む。
+トップページはデザイン案G（[Issue #37](https://github.com/selecao-inc/selecao-ai/issues/37)）。文言・事例は仮のもので、ダミーの表示を含む。#124 で新しいトップに置き換える。
 
 | ファイル | 役割 |
 |---|---|
-| `app/layout.tsx` | `<html lang="ja">`、書体 Noto Sans JP（`next/font/google`、400／500／700）、地の色。明るい配色のみ（ダークモードなし） |
-| `app/page.tsx` | トップページ（サーバーコンポーネント）。ヘッダー → ファーストビュー → 注目の事例 → サービス → 強み → 事例 → 問い合わせへの誘導 → フッター。リンク先は当面ページ内アンカー |
+| `app/layout.tsx` | `<html lang="ja">`、書体 Noto Sans JP（400／500／700）と Space Grotesk（500／700）、ファビコン、共通のヘッダー・フッター。明るい配色のみ（ダークモードなし） |
+| `app/page.tsx` | トップページ（サーバーコンポーネント）。ファーストビュー → 注目の事例 → サービス → 強み → 事例 → 問い合わせへの誘導。リンク先は当面ページ内アンカー。ヘッダー・フッターは layout の共通部品 |
 | `content/home.ts` | ページの文言とダミーデータ（相談の例・工程・サービス・事例など）。文言の変更はここだけで行う |
 | `components/ConversationDemo.tsx` | ファーストビューの会話デモとカテゴリのチップ（クライアントコンポーネント）。40ms ごとに経過時間から状態を求めて描画する。`prefers-reduced-motion: reduce` では動かさず、1つ目の相談の全工程完了を表示する。設定の変更も購読し、再生中に reduce になれば止めて全工程完了に戻し、解除されれば最初から再生する。スクリーンリーダーには `role="img"` の1枚の画像として伝える |
 | `components/conversation-timeline.ts` | 会話デモの段階（入力 → 考え中 → 返信 → 工程 → 表示）の進み方。経過時間だけから表示状態を返す純粋関数で、画面から切り離してテストする |
 
-テストは `tests/page.test.tsx`（見出し・注記・フッター）、`tests/conversation-timeline.test.ts`（段階の境目とループ）、`tests/conversation-demo.test.tsx`（reduced motion・再生開始・再生中の設定変更・解除・アンマウント時の片付け）。
+テストは `tests/ui.test.tsx`（共通部品: ヘッダーの現在地・ドロワー、フッターのリンク先、パンくず、横スクロール、共通部品に色コードがないこと）、`tests/page.test.tsx`（見出し・注記）、`tests/conversation-timeline.test.ts`（段階の境目とループ）、`tests/conversation-demo.test.tsx`（reduced motion・再生開始・再生中の設定変更・解除・アンマウント時の片付け）。
 
 ## Notion の位置付け
 
