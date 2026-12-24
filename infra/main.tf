@@ -32,20 +32,43 @@ resource "vercel_project_domain" "www" {
   redirect_status_code = 308
 }
 
-# 秘密情報は secrets.enc.yaml（SOPS/age）にだけ置き、復号した key/value を Vercel の環境変数へ投入する。
-# 復号鍵は HCP Terraform の環境変数 SOPS_AGE_KEY（Sensitive）。M1 では中身が空なので作成数は 0。
+# 復号値は sensitive のまま扱う。CI 予約キーは従来どおりトップレベルに置く。
 data "sops_file" "secrets" {
   source_file = "${path.module}/secrets.enc.yaml"
+
+  lifecycle {
+    postcondition {
+      # data の flatten は数値/null も文字列にするため、元の raw で構造と型を検査する。
+      # 環境の省略は空と同じ扱い。既存の CI 予約キーだけのファイルも受け付ける。
+      condition = try(alltrue([
+        for name, entries in yamldecode(self.raw) :
+        name == "GITHUB_ACTIONS_VERCEL_AUTOMATION_BYPASS_SECRET" ?
+        (entries != null && jsonencode(entries) == jsonencode(tostring(entries))) :
+        (contains(["production", "preview"], name) && can(keys(entries)) && alltrue([
+          for value in entries : value != null && jsonencode(value) == jsonencode(tostring(value))
+        ]))
+      ]) && can(keys(yamldecode(self.raw))), false)
+      error_message = "秘密情報は production / preview の文字列マップと、トップレベルの CI 予約文字列だけを指定してください。"
+    }
+  }
+}
+
+locals {
+  site_secrets = yamldecode(data.sops_file.secrets.raw)
+  # 値を含めず環境名とキー名だけを列挙する。JSON の組で区切り文字による ID 衝突も避ける。
+  site_secret_ids = nonsensitive(toset(flatten([
+    for environment in ["production", "preview"] : [
+      for key in try(keys(local.site_secrets[environment]), []) : jsonencode([environment, key])
+    ]
+  ])))
 }
 
 resource "vercel_project_environment_variable" "secret" {
-  # 値は sensitive のまま、キー名だけを for_each に使う（キー名は秘密ではない前提）
-  # 既存のフラットなキーとリソースアドレスを維持し、CI 専用の予約キーだけ除外する。
-  for_each = setsubtract(nonsensitive(toset(keys(data.sops_file.secrets.data))), toset(["GITHUB_ACTIONS_VERCEL_AUTOMATION_BYPASS_SECRET"]))
+  for_each = local.site_secret_ids
 
   project_id = vercel_project.site.id
-  key        = each.key
-  value      = data.sops_file.secrets.data[each.key]
-  target     = ["production", "preview"]
+  key        = jsondecode(each.key)[1]
+  value      = local.site_secrets[jsondecode(each.key)[0]][jsondecode(each.key)[1]]
+  target     = [jsondecode(each.key)[0]]
   sensitive  = true
 }

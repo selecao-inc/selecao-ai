@@ -466,7 +466,9 @@ Vercel の Domains 画面で両ドメインが「Valid Configuration」になり
 
 ## 環境変数の追加・削除（SOPS）
 
-対象は `infra/main.tf` の `vercel_project_environment_variable.secret`。フラットな key/value を `production` と `preview` の両方に設定する。環境別の値・`development` の投入は未対応なので、必要なら別 Issue で設計する。HCP 自体の認証変数の更新とは区別する（[infra/README](../infra/README.md#初回セットアップ済みissue-2)）。
+対象は `infra/main.tf` の `vercel_project_environment_variable.secret`。SOPS の production / preview マップをそれぞれ単一 target に設定する。同名キーも環境ごとに別値とし、共有 fallback・development はない。省略環境と空マップは0件、未知環境・不正構造は拒否する。CI 予約キーはトップレベルのまま GitHub 専用。形式と #40 の期待 plan・旧 state の移行判断は [infra/README](../infra/README.md#40-の移行と担当範囲) を参照。HCP 自体の認証変数の更新とは区別する。
+
+#40 は仕組みだけを追加し、実キー・値は追加しない（2026-12-24 大野決定）。CONTACT_TO の旧契約とダミー検査は維持。採用キー名・用途別配布・CONTACT_TO 廃止要否は #133 で人が決める。旧契約では SMTP_USER / SMTP_APP_PASSWORD / CONTACT_FROM / CONTACT_TO は production 専用、Preview は送信無効、CONTACT_SEND_ENABLED は後続 API が文字列 true の場合だけ有効とし未設定は無効。
 
 ### 前提と編集
 
@@ -481,10 +483,10 @@ git diff --check
 git diff -- infra/secrets.enc.yaml
 ```
 
-- 追加：SOPS が開いたエディタ内に必要なキーと文字列値を追加し保存する。キー名は plan に出るため秘密を含めない。秘密値をブラウザへ公開する `NEXT_PUBLIC_` には入れない。
+- 追加：人が SOPS エディタ内の承認済みの環境マップにキーと文字列値を追加し保存する。本番資格情報を Preview へ複製しない。キー名は plan に出るため秘密を含めない。秘密値をブラウザへ公開する `NEXT_PUBLIC_` には入れない。
 - 削除：アプリが参照していないことを確認し、対象キーの行を SOPS のエディタで削除する。利用中なら先に参照を取り除く PR を反映し、新しいデプロイを確認してから削除する。
 - 保存後の差分で値が `ENC[...]` であることを確認する。平文の YAML を保存・追加しない。暗号化ファイル自体や SOPS メタデータを手作業で削除しない。
-- 最後のキーを削除する場合も、既存 M1 と同じ「データが空で SOPS メタデータがあるファイル」を維持する。使用する SOPS で空データを保存できるかは未検証。保存できない場合は作業を止め、ダミーキーを入れず対応方法を確認する。
+- 環境の最後のキーを削除したら空マップを維持できる。CI 予約キーは移動しない。全データを空にする場合に SOPS で保存できるかは未検証。保存できない場合は作業を止め、ダミーキーを入れず対応方法を確認する。
 
 ### レビューと反映
 

@@ -12,7 +12,7 @@ state と実行は HCP Terraform（Organization `selecao-inc` / Workspace `selec
 | `vercel_project.site` | `selecao-ai`・Next.js・Git 連携 `selecao-inc/selecao-ai`・本番ブランチ `main` |
 | `vercel_project_domain.apex` | `selecao.ai` |
 | `vercel_project_domain.www` | `www.selecao.ai` → `selecao.ai` へ転送 |
-| `vercel_project_environment_variable.secret` | `secrets.enc.yaml` の key/value を本番・プレビューへ投入（M1 は 0 件） |
+| `vercel_project_environment_variable.secret` | `secrets.enc.yaml` の production / preview マップをそれぞれ単一環境へ投入 |
 | `github_actions_secret.scenario_bypass` | SOPS の CI 予約キーがある場合だけ GitHub Actions secret に渡す。Vercel 環境変数の一覧からは除外 |
 | `github_dependabot_secret.scenario_bypass` | 同じ SOPS 予約キーを Dependabot secret にも渡し、依存更新 PR で Preview の回帰を実行する |
 
@@ -101,10 +101,11 @@ export SOPS_AGE_KEY_FILE="$HOME/.config/sops/age/keys.txt"
    sops secrets.enc.yaml
    ```
 
-   形式はフラットな key/value。通常の key がそのまま Vercel の環境変数名になる。予約キー `GITHUB_ACTIONS_VERCEL_AUTOMATION_BYPASS_SECRET` だけは GitHub Actions 専用で、Vercel 環境変数の投入対象から除く。bypass の発行・SOPS 初回登録・HCP の追加権限は `docs/RUNBOOK.md` の「シナリオ CI の導入と bypass 登録」を参照。
+   人が SOPS エディタで production / preview の文字列マップを編集する。省略した環境・空マップは投入0件。未知環境、文字列以外の値、不正な構造は拒否する。共有 fallback や development target はない。予約キー `GITHUB_ACTIONS_VERCEL_AUTOMATION_BYPASS_SECRET` だけは従来どおりトップレベルの文字列で、GitHub Actions / Dependabot 専用（Vercel へ配らない）。bypass の発行・登録は `docs/RUNBOOK.md` の「シナリオ CI の導入と bypass 登録」を参照。
 
    ```yaml
-   EXAMPLE_API_KEY: "..."
+   production: {}
+   preview: {}
    ```
 
 2. 暗号化されていることを確認する（値が `ENC[...]` になっている）
@@ -113,13 +114,17 @@ export SOPS_AGE_KEY_FILE="$HOME/.config/sops/age/keys.txt"
    git diff infra/secrets.enc.yaml
    ```
 
-3. PR を出し、plan に `vercel_project_environment_variable.secret["<key>"]` が追加されることを確認する（値は plan に表示されない）
+3. PR を出し、plan で対象の環境・キー・単一 target と追加/変更/削除件数を確認する。resource ID は `jsonencode([環境名, キー名])`。値を ID に使わず、値の変更でアドレスは変わらない。
 
-復号の確認：
+### #40 の移行と担当範囲
 
-```bash
-sops -d infra/secrets.enc.yaml
-```
+2026-12-24 の大野決定に従い、#40 は環境分離の仕組みだけを追加する。実キー・値は追加せず、既存 CI 予約キーだけの暗号化ファイルはそのまま受け付ける。旧契約の SMTP_USER / SMTP_APP_PASSWORD / CONTACT_FROM / CONTACT_TO は将来 production 専用、Preview は本番資格情報なし・送信無効。CONTACT_SEND_ENABLED は後続 API で文字列 true だけを有効とし、未設定は無効。CONTACT_TO のダミー検査と旧契約の記録を維持するが、採用キー名・用途別配布・廃止要否は #133 で人が決める。
+
+現在のファイルは CI 予約キーだけなので、期待 plan は Vercel 環境変数の追加0・変更0・削除0、既存 GitHub Actions / Dependabot secret の配線変更なし。それ以外の管理対象も変更0。実 state や drift は AI が確認していないため、大野が対象 SHA の HCP plan の件数と全対象を照合する。予期しない差分があればマージ・apply を止める。
+
+既存 state に旧フラット形式の Vercel 変数がある場合、アドレスと target が変わるため、この0件想定を適用しない。人が各キーの移行先・旧 target を確認し、値を表示せず SOPS で環境マップへ移し、個別の state 移行方針を別途レビューする。旧値を Preview へ複製する fallback はない。手元で state 操作・apply はしない。
+
+シナリオはダミーによる provider schema の sensitive を実評価するが、schema の再付与により途中の nonsensitive 化までは検出できない。式・local のソースレビューで値と復号結果全体を nonsensitive 化していないことを補う。非秘密の環境名・キー名だけは for_each 用に公開する。
 
 注意：復号した値は HCP Terraform の state に保存される（plan の表示では隠れるが state には残る）。Workspace の state を閲覧できるメンバーを最小限に保つ。
 
