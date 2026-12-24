@@ -17,7 +17,7 @@ AI エージェントはこのファイルのルールに従って作業する�
 3. **過剰実装しない**。将来用のコード・不要な抽象化・ラッパーを作らない。必要になった時点で足す
 4. **依存は固定版**で追加する（`pnpm add -E`。`^` `~` を付けない）。更新は Dependabot の PR で行う
 5. **版の指定元は1か所**：Node = `package.json` の `engines.node`、pnpm = `packageManager`。`.nvmrc` 等を別に作らない
-6. **`infra/` の変更は PR 経由のみ**。手元で `terraform apply` しない（HCP Terraform がマージ時に反映する）
+6. **`infra/` の変更は PR 経由のみ**。手元で `terraform apply` しない（HCP の Auto-apply は OFF。マージ後、大野が HCP で plan を確かめて Confirm & apply する）
 7. **秘密情報を書かない**。鍵・トークンは `infra/secrets.enc.yaml`（SOPS 暗号化）以外のどこにも置かない。コード・ログ・ドキュメント・PR 本文にも含めない
 8. **"Done" の前に検証コマンドを全部通す**。結果（pass/fail）を PR 本文に書く
 9. **コードを変える PR では `docs/` も同じ PR で更新する**

@@ -22,7 +22,11 @@ DNS はお名前.com で手作業管理（[docs/RUNBOOK.md](../docs/RUNBOOK.md)�
 
 1. `infra/` を変更して PR を出す
 2. HCP Terraform が PR に plan を出す（PR のチェック）。**plan が唯一のレビュー機会**なので、作成・変更・削除の内容を必ず確認する
-3. main にマージすると HCP Terraform が自動で apply する（Auto-apply ON）
+3. main にマージすると、HCP Terraform の run が plan を作る。Auto-apply は OFF のため、run は plan の後に確認待ち（Needs attention）で止まり、自動では反映されない
+4. 大野が HCP でその run の plan を確かめ、Confirm & apply する
+5. run が Applied になったことと、反映の結果を確かめる
+
+Auto-apply を OFF のまま運用するのは大野の決定（2026-12-24、[Issue #159](https://github.com/selecao-inc/selecao-ai/issues/159)、[ADR-011](../docs/DECISIONS.md#adr-011-hcp-の-auto-apply-を-off-のまま運用する)）。確認待ちの run があるあいだ、HCP はそのワークスペースで次の run を始めない（[UI and VCS-driven run workflow](https://developer.hashicorp.com/terraform/cloud-docs/workspaces/run/ui)）。
 
 手元で `terraform apply` はしない。plan は HCP の PR チェックで確認する。明示的に許可された場合のみ、HCP 接続済みの CLI から `terraform plan`（`-out` なしの speculative plan）を実行する。
 
@@ -32,11 +36,11 @@ DNS はお名前.com で手作業管理（[docs/RUNBOOK.md](../docs/RUNBOOK.md)�
 
 必須チェックの定義は `github.tf` を正とし、追加後は HCP 反映と GitHub 必須欄を確認する。HCP Terraform のチェックは全 PR での実行条件が未確認のため必須化せず、`infra/` の変更時は plan をレビューする。`infra/` を変更しない PR でのチェック実行例と未確認事項は [RUNBOOK](../docs/RUNBOOK.md#github-ブランチ保護) を参照。通常の承認人数 0 人でも PR は必須で、管理者にも適用される。Issue #45 で聖域の CODEOWNERS 承認必須を定義した。2026-11-16 に PR #53（9590faa）の HCP 反映・受け入れ確認 1〜4 を完了した。PR #54 は承認前 BLOCKED → 大野の承認後 CLEAN、PR #55 は承認なし CLEAN、両 HCP plan は No changes。運用・対象 SHA・日時・run と確認者は [RUNBOOK](../docs/RUNBOOK.md#聖域の承認issue-45) を参照する。
 
-初回導入の PR は plan 結果を本文に記載した時点で人間の承認待ちとする。マージすると Auto-apply が動くため、エージェントはマージしない。apply 後の受け入れ確認は [RUNBOOK](../docs/RUNBOOK.md#github-ブランチ保護) に従う。
+初回導入の PR は plan 結果を本文に記載した時点で人間の承認待ちとする。エージェントはマージしない。マージ後、大野が HCP で plan を確かめて Confirm & apply する。apply 後の受け入れ確認は [RUNBOOK](../docs/RUNBOOK.md#github-ブランチ保護) に従う。
 
 ## 初回セットアップ（済み・Issue #2）
 
-- HCP Terraform Workspace `selecao-ai`：VCS 連携 `selecao-inc/selecao-ai`、Working Directory `infra`、Auto-apply ON、Terraform 1.16.6、Execution mode Remote
+- HCP Terraform Workspace `selecao-ai`：VCS 連携 `selecao-inc/selecao-ai`、Working Directory `infra`、Auto-apply OFF（初回セットアップの記録は ON。2026-12-24 に大野が設定画面で「Auto-apply API, UI, & VCS runs」「Auto-apply run triggers」がどちらもチェックなしであることを確認）、Terraform 1.16.6、Execution mode Remote
 - Workspace の環境変数（すべて Sensitive）：
   - `VERCEL_API_TOKEN` — Vercel チーム `yusukeohno16s-projects` のトークン
   - `GITHUB_TOKEN` — GitHub リポジトリ・ブランチ保護の管理用
@@ -66,7 +70,7 @@ HCP の `GITHUB_TOKEN` は **fine-grained personal access token（PAT）**。現
 
 1. `2027-10-21` より前に、同じ対象リポジトリと運用で確認済みの権限で新しい fine-grained PAT を再発行する。Contents は上記の確認済み設定どおり **Read-only** とする
 2. HCP Terraform Workspace `selecao-ai` の Variables で、**Environment variable** の `GITHUB_TOKEN` を新しい値に置き換え、**Sensitive** を有効にする。トークンをコード・PR・ログに出さない
-3. HCP の **Plan only** で認証エラーがないことと、意図しない差分がないことを確認する。Auto-apply ON のため、更新確認に Plan and apply は使わない
+3. HCP の **Plan only** で認証エラーがないことと、意図しない差分がないことを確認する。更新確認には Plan only を使い、Plan and apply は使わない
 4. 確認後に旧 PAT を失効させ、新しい有効期限を記録する。確認に失敗した場合は旧 PAT を失効させず、設定を見直す
 
 設定項目と権限は GitHub の [PAT 管理手順](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens)・[fine-grained PAT の権限一覧](https://docs.github.com/en/rest/authentication/permissions-required-for-fine-grained-personal-access-tokens) を参照。
