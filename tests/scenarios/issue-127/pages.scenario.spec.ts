@@ -55,14 +55,14 @@ test("プライバシーポリシーが1〜10の10章でできている", async 
   const content = page.getByRole("main");
   await expect(content).toHaveCount(1);
   await expect(content.getByRole("heading", { level: 1, name: "プライバシーポリシー", exact: true })).toBeVisible();
-  // 章は「1. 取得する情報」のように番号付きの h2（Privacy.dc.html）。題名は専門家の確認で変わり得るので固定せず、
-  // 番号付きの章の並びと数を確かめる（11章目や番号の欠け・重複は通さない）。
-  const titles = await content.getByRole("heading", { level: 2 }).allInnerTexts();
-  const numbers = titles.flatMap((title) => {
-    const match = /^\s*(\d+)\s*[.．]\s*\S/.exec(title);
-    return match ? [Number(match[1])] : [];
-  });
-  expect(numbers).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  // 章は「1. 取得する情報」のように番号付きの h2（Privacy.dc.html）。題名は専門家の確認で変わり得るので固定しない。
+  // 共通の相談への誘導（CtaBand.dc.html の h2）だけを章から外し、残りの h2 をすべて章として扱う。
+  // 番号の無い章を捨てて数えると11章目を見逃すので、章の総数と、各章が順に 1〜10 の番号を持つことを両方確かめる。
+  const ctaTitle = "ご相談はお気軽にどうぞ";
+  const chapters = (await content.getByRole("heading", { level: 2 }).allInnerTexts()).filter((title) => title.trim() !== ctaTitle);
+  expect(chapters).toHaveLength(10);
+  const numbers = chapters.map((title) => /^\s*(\d+)\s*[.．]\s*\S/.exec(title)?.[1] ?? null);
+  expect(numbers).toEqual(["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]);
 });
 
 test("存在しない URL で 404 を返し、404 ページを表示する", async ({ page }) => {
