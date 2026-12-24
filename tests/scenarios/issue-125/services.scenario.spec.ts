@@ -85,8 +85,8 @@ test("ご相談カードに追跡用の data 属性（data-track と一意の da
 test("390pxでは最初に5件だけ先頭に出し、ボタンで18件に開閉でき aria-expanded が切り替わる", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/services");
+  // 閉じた13件を DOM に置くか（CSS で隠すか、開いたときに描画するか）は決まっていないので、表示件数だけを見る。
   const cards = consultCards(page);
-  await expect(cards).toHaveCount(18);
   const visible = cards.filter({ visible: true });
   await expect(visible).toHaveCount(5);
   const picks = await visible.evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-consult")));
@@ -97,6 +97,7 @@ test("390pxでは最初に5件だけ先頭に出し、ボタンで18件に開閉
   await button.click();
   await expect(button).toHaveAttribute("aria-expanded", "true");
   await expect(button).toHaveText("閉じる");
+  await expect(cards).toHaveCount(18);
   await expect(visible).toHaveCount(18);
 
   // 開いた後も、最初の5件が残り13件より上（先頭）に並ぶ。
@@ -117,7 +118,7 @@ test("390pxでサービス一覧のページが横にはみ出さない（ご相
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/services");
   // 未作成ページ（404）の幅だけを測って先行合格にしないよう、検査対象の中身が載っていることを先に確かめる。
-  await expect(consultCards(page)).toHaveCount(18);
+  await expect(consultCards(page).filter({ visible: true })).toHaveCount(5);
   for (const [name] of services) {
     await expect(page.getByRole("main").getByRole("heading", { name, exact: true })).toBeVisible();
   }
