@@ -1,10 +1,13 @@
 import { test, expect } from "../preview.mts";
 import type { Page } from "@playwright/test";
 
+test.use({ timezoneId: "UTC" });
+
 async function newsLinks(page: Page) {
   await page.goto("/news");
   await expect(page.getByRole("heading", { name: "お知らせ", exact: true, level: 1 })).toBeVisible();
-  const links = page.locator('main a[href^="/news/"]');
+  // ページ送りのURL形式は未決。日付を持つ記事リンクだけを検査する。
+  const links = page.locator('main a[href^="/news/"]').filter({ hasText: /\d{4}\.\d{2}\.\d{2}/ });
   expect(await links.count()).toBeGreaterThan(0);
   return links;
 }
@@ -46,7 +49,6 @@ test("有効な詳細が存在し、未知スラッグは HTTP 404 になる", a
 
 test("一覧と詳細の日付が JST の暦日で表示される", async ({ page }) => {
   // ブラウザのローカル日付への依存も検出する。
-  await page.emulateMedia({ reducedMotion: "reduce" });
   const links = await newsLinks(page);
   const hrefs = await links.evaluateAll((nodes) => nodes.map((node) => node.getAttribute("href")!));
   for (const path of ["/news", ...hrefs]) {
