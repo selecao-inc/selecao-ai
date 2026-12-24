@@ -120,7 +120,7 @@ export SOPS_AGE_KEY_FILE="$HOME/.config/sops/age/keys.txt"
 
 2026-12-24 の大野決定に従い、#40 は環境分離の仕組みだけを追加する。実キー・値は追加せず、既存 CI 予約キーだけの暗号化ファイルはそのまま受け付ける。旧契約の SMTP_USER / SMTP_APP_PASSWORD / CONTACT_FROM / CONTACT_TO は将来 production 専用、Preview は本番資格情報なし・送信無効。CONTACT_SEND_ENABLED は後続 API で文字列 true だけを有効とし、未設定は無効。CONTACT_TO のダミー検査と旧契約の記録を維持するが、採用キー名・用途別配布・廃止要否は #133 で人が決める。
 
-現在のファイルは CI 予約キーだけなので、期待 plan は Vercel 環境変数の追加0・変更0・削除0、既存 GitHub Actions / Dependabot secret の配線変更なし。それ以外の管理対象も変更0。実 state や drift は AI が確認していないため、大野が対象 SHA の HCP plan の件数と全対象を照合する。予期しない差分があればマージ・apply を止める。
+既存ファイルにはトップレベルの CI 予約キーに加え、旧フラット形式の NOTION_TOKEN がある（#156）。新しい入力検査はこの旧形式を拒否するため、現状は移行判断待ちでマージ不可。CI 予約キーだけ・plan 差分0という初回記録はキー抽出漏れによる誤りで、撤回する。NOTION_TOKEN の配布先と旧 resource アドレスからの移行方法を人が決め、値を扱う SOPS 編集は人が行う。決定と移行案が固まってから期待 plan の追加・変更・削除件数と対象を PR に記載し、大野が対象 SHA の HCP 画面で実 state と照合する。GitHub のチェック成功だけでは plan 内容確認済みと扱わない。
 
 既存 state に旧フラット形式の Vercel 変数がある場合、アドレスと target が変わるため、この0件想定を適用しない。人が各キーの移行先・旧 target を確認し、値を表示せず SOPS で環境マップへ移し、個別の state 移行方針を別途レビューする。旧値を Preview へ複製する fallback はない。手元で state 操作・apply はしない。
 
