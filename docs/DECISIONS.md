@@ -26,7 +26,7 @@
 - 背景：Vercel と GitHub の設定をコードで管理する（[Issue #5](https://github.com/selecao-inc/selecao-ai/issues/5)、[Issue #6](https://github.com/selecao-inc/selecao-ai/issues/6)）。
 - 決定：`infra/` に定義し、HCP の Organization `selecao-inc` / Workspace `selecao-ai` で state と実行を管理。DNS はお名前.com で手作業管理する。
 - 理由：構成変更と plan を PR でレビューし、main マージと反映を結び付ける。
-- 影響：手元で apply しない。Auto-apply ON の記録があり、マージ前の plan 確認が必要（2026-12-24 に OFF を確認。この点は [ADR-011](#adr-011-hcp-の-auto-apply-を-off-のまま運用する) で置き換えた）。HCP の全 PR でのトリガー条件は未確認のため、必須チェックは `ci` のみ。DNS・保護・復旧の詳細は [RUNBOOK](RUNBOOK.md) を参照。
+- 影響：手元で apply しない。Auto-apply ON の記録があり、マージ前の plan 確認が必要。HCP の全 PR でのトリガー条件は未確認のため、必須チェックは `ci` のみ。DNS・保護・復旧の詳細は [RUNBOOK](RUNBOOK.md) を参照。
 - 根拠：`infra/*.tf`、`infra/README.md`、`docs/RUNBOOK.md`。
 
 ## ADR-004: SOPS（age）でサイト用秘密情報を管理
@@ -91,12 +91,3 @@
 - 理由：人の判断を残したまま、判断後のマージ操作と事実の記録にかかる人の手数を減らすため。
 - 影響：ADR-008 の「`docs/factory/` を CODEOWNERS で大野の所有にする」と、ADR-009 の「聖域は C」「CODEOWNERS は変えない」は、上の事実記録の例外に限りこの決定で置き換える。ADR-007・ADR-008 の「全 PR を人がマージする」は、B・C のマージ操作についてもこの決定で置き換え、マージの判断は人に残す。ほかの聖域の承認（`tests/scenarios/` を含む）とブランチ保護は変えない。
 - 根拠：[Issue #100](https://github.com/selecao-inc/selecao-ai/issues/100)、[Issue #102](https://github.com/selecao-inc/selecao-ai/issues/102)、[PR #101](https://github.com/selecao-inc/selecao-ai/pull/101)、`.github/CODEOWNERS`。
-
-## ADR-011: HCP の Auto-apply を OFF のまま運用する
-
-- 状態：採用済み（2026-12-24、大野決定。本記録は Issue #159）
-- 背景：ADR-003 の影響には「Auto-apply ON の記録があり」とある。2026-12-24、大野が HCP のワークスペース `selecao-ai` の設定画面で、「Auto-apply API, UI, & VCS runs」「Auto-apply run triggers」がどちらもチェックなし（OFF）であることを確認した。#155 で PR #156 をマージした後の run は自動で反映されず、確認待ち（Needs attention）で止まり、大野が Confirm & apply して反映した。
-- 決定：Auto-apply は OFF のまま運用し、HCP の設定は変えない。infra の変更は、マージ → HCP の run で plan を確かめる → 大野が Confirm & apply → 結果を確かめる、の順で反映する。
-- 理由：大野の決定（Issue #159）。OFF を選んだ理由は Issue に記録がなく、ここでは推測しない。この記録は、リポジトリの記録を実際の設定と決定に合わせるために追加した。
-- 影響：ADR-003 の理由「main マージと反映を結び付ける」と影響「Auto-apply ON の記録があり」は、この決定で置き換える。マージだけでは反映されないため、マージ後に大野の Confirm & apply が要る。ADR-003 のほかの決定は変えない。手順は [infra/README の反映の流れ](../infra/README.md#反映の流れ) と [RUNBOOK](RUNBOOK.md) に従う。
-- 根拠：[Issue #159](https://github.com/selecao-inc/selecao-ai/issues/159)、[Issue #155](https://github.com/selecao-inc/selecao-ai/issues/155)、[PR #156](https://github.com/selecao-inc/selecao-ai/pull/156)。

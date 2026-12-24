@@ -258,7 +258,7 @@ Issue #44 のセットアップとコメントにある確定手順は次のと�
 ### 初回導入の承認
 
 1. PR 本文の plan が repository の import・設定更新と main の保護作成だけで、既存の Vercel / SOPS に意図しない変更がないことを確認する
-2. plan 結果を確認した人間がマージを承認する。HCP は Auto-apply OFF のため、マージ後の run は確認待ち（Needs attention）で止まる。大野がその run の plan を確かめて Confirm & apply し、結果を確かめる（[infra/README の反映の流れ](../infra/README.md#反映の流れ)）
+2. plan 結果を確認した人間がマージを承認する。HCP は Auto-apply ON のため、マージが反映の契機になる
 3. 承認前は apply・main への直接 push テスト・GitHub 設定の手動変更を実行しない
 
 ### 承認・apply 後に人間が行う受け入れ確認
@@ -287,10 +287,7 @@ CI 障害または CODEOWNERS の承認不能で全員がマージできない�
 2. GitHub の Settings → Branches で main の保護を編集し、管理者への適用（`enforce_admins`）・障害中の必須チェック・承認不能な CODEOWNERS 承認要件のうち、復旧に必要なものだけを一時的に外す。保護ルール全体は削除しない
 3. 人間の管理者が修正 PR を Squash でマージする
 4. 直後に HCP Terraform で **Plan only** を実行し、一時変更を Terraform の定義へ戻す差分と、意図しない差分がないことを確認する。VCS トリガー設定は未確認のため、自動 run の有無に依存せず手動で確認する。手動 run は最新 commit を取得しないので、対象の構成が復旧させる main の Terraform 定義であることも確認する
-5. 保護を戻す run を反映する。HCP は Auto-apply OFF のため、apply できる run（マージで作られる run と Plan and apply）は plan の後に確認待ち（Needs attention）で止まり、自動では反映されない。その run が確認待ちのあいだ、HCP は次の apply できる run を始めない。手順4の Plan only は apply できず、待ち行列を無視して実行できる（[Run modes and options](https://developer.hashicorp.com/terraform/cloud-docs/workspaces/run/modes-and-options)）
-   - 手順3のマージで作られた run が確認待ちで残っていれば、その run の plan が手順4で確かめた内容と同じことを確かめ、大野が Confirm & apply する
-   - 残っていなければ、HCP で **Plan and apply (standard)** を実行する。確認待ちになった run の plan が手順4で確かめた内容と同じことを確かめ、大野が Confirm & apply する
-   - 事前確認には必ず Plan only を使う。run が Applied になったことを確かめる
+5. plan を確認・承認した人間が HCP で **Plan and apply (standard)** を実行して保護を戻す。Auto-apply ON のため、この run は plan 成功後に自動反映される。事前確認には必ず Plan only を使う
 6. GitHub 上で管理者への適用・必須チェック `ci`・CODEOWNERS 承認要件が Terraform の定義どおりに復元され、HCP の Plan only が差分ゼロになることを確認して PR に記録する
 
 `pr-guard` を必須にした反映（HCP apply）の時点で開いている PR は、`pr-guard` の結果が無いため、判定が走るまでマージできない。push・ブランチの更新（Update branch）・本文の編集・閉じて開き直す、のいずれかで main 側の `pr-guard` が走る。`pr-guard` は `pull_request_target` で main 側の定義だけを実行するため、`pr-guard.yml` を追加・変更する PR 自体には、その PR の版の判定は走らない。`.github/workflows/ci.yml`・`pr-guard.yml` の job 名（必須チェック名）を変えるときは、`infra/github.tf` の `required_status_checks.contexts` も同じ PR で変更する。移行 PR 自体は旧チェック名が必須なので、保護の更新が反映されるまでは旧チェックも成功させる。
@@ -490,7 +487,7 @@ git diff -- infra/secrets.enc.yaml
 
 1. `AGENTS.md` の検証コマンドをすべて実行する。`infra/README.md` の fmt / init（backend 無効）/ validate も実施する。これらの成功だけでは復号・投入の成功とは扱わない。
 2. PR で HCP の対象 commit の plan を確認する。追加なら対象キーの作成、削除なら対象キーの削除だけであることを確認し、秘密値をログ・本文に出さない。値は sensitive だが Terraform state に残るため閲覧権限を絞る。
-3. 人間が plan を承認し、[マージの区分](factory/verification.md#マージの区分2026-12-04大野決定issue-96)に従ってマージする。マージ後、大野が HCP で run の plan を確かめて Confirm & apply する（Auto-apply OFF）。HCP の apply 成功と Vercel 側の対象環境・キー名を確認する。管理対象を Vercel の画面で直接編集しない。
+3. 人間が plan を承認し、[マージの区分](factory/verification.md#マージの区分2026-12-04大野決定issue-96)に従ってマージする。HCP の apply 成功と Vercel 側の対象環境・キー名を確認する。管理対象を Vercel の画面で直接編集しない。
 4. [Vercel の環境変数](https://vercel.com/docs/environment-variables)の変更は既存デプロイに反映されず、新しいデプロイから有効になる。HCP の apply と同じ main push のビルドの順序に依存せず、apply 完了後に main の対象 commit を Redeploy し、Preview も利用するなら新しいデプロイで確認する。
 5. 画面・必要な機能を確認し、対象 SHA・HCP run・デプロイ・pass/fail を PR に記録する。古いデプロイは値を保持し得るため、環境変数削除をトークン失効の代わりにしない。失効が必要なら依存先を確認して人間が行う。
 
@@ -503,7 +500,7 @@ DNS の設定値・メール用の保護対象は [DNS（お名前.com）](#dns�
 1. 新ドメインの管理権限と DNS 管理先、正規 URL、旧 URL の維持期間・転送要否を人間と決める。レジストラ移管や NS 変更はこの手順に含めない。
 2. PR で `infra/main.tf` のドメイン定義を更新する。既存の apex / www を一度に置換すると旧ドメインの削除を伴い得るため、移行中は新旧を併存させる定義にする。www の 308 転送先も確認し、plan で意図しない削除を止める。
 3. コード・文書の旧 URL を検索し、必要な参照を同じ PR で更新する。現行の `app/layout.tsx` に固定のドメイン設定はない。`infra/github.tf` の homepage は Vercel の URL なので、変更要否を別途判断する。
-4. 人間が plan を承認し、[マージの区分](factory/verification.md#マージの区分2026-12-04大野決定issue-96)に従ってマージする。マージ後、大野が HCP で run の plan を確かめて Confirm & apply する（Auto-apply OFF）。HCP の apply 成功後、Vercel Domains の案内どおりに新ドメインの DNS を人間が設定する。既存メール用レコードを保持する。
+4. 人間が plan を承認し、[マージの区分](factory/verification.md#マージの区分2026-12-04大野決定issue-96)に従ってマージし、HCP の apply 成功後、Vercel Domains の案内どおりに新ドメインの DNS を人間が設定する。既存メール用レコードを保持する。
 5. 新 apex / www の DNS・HTTPS・ページ・転送を DNS 節の確認方法で検証する。証明書と Domains の状態も確認して結果を記録する。
 6. 新ドメインでの確認後、旧 URL の転送を維持するか、合意した期間後に旧ドメインと Web 用 DNS を外すかを別 PR で実施する。問題があれば併存中の旧ドメインを維持し、修正 PR と必要な DNS の復元で戻す。
 
@@ -521,7 +518,7 @@ DNS の設定値・メール用の保護対象は [DNS（お名前.com）](#dns�
 
 ### インフラ・環境変数・DNS の復旧
 
-- Terraform 管理対象は既知の正常な定義へ戻す PR を用意する。現在の state に対する HCP plan の作成・変更・削除を確認し、人間の承認後にマージする。マージ後、大野が HCP で run の plan を確かめて Confirm & apply する（Auto-apply OFF）。state の巻戻しやローカル apply はしない。
+- Terraform 管理対象は既知の正常な定義へ戻す PR を用意する。現在の state に対する HCP plan の作成・変更・削除を確認し、人間の承認後にマージする。state の巻戻しやローカル apply はしない。
 - 環境変数は暗号化ファイルの修正 PR → HCP の反映確認 → 新規デプロイの順。失効済みのトークンを過去の値へ戻さない。
 - DNS は変更前に記録した Web 用レコードへ人間が戻し、名前解決・HTTPS・転送を再確認する。メール用・NS は変更しない。
 - CI 障害で修正 PR がマージできない場合だけ、既存の [break-glass](#ci-障害時の-break-glass) を使う。
