@@ -23,6 +23,7 @@ test("会社概要に資本金・所在地・電話番号・従業員数が無�
   const texts: string[] = [];
   collect(company, keys, texts);
   expect(texts.some((text) => text.includes("株式会社セレソン")), "会社概要に会社名がある").toBe(true);
-  expect(keys.filter((key) => forbiddenKey.test(key))).toEqual([]);
+  // キーには英語名と日本語名（例 { 所在地: "…" }）の両方があり得るので、両方の禁止語を当てる。
+  expect(keys.filter((key) => forbiddenKey.test(key) || forbiddenText.test(key))).toEqual([]);
   expect(texts.filter((text) => forbiddenText.test(text))).toEqual([]);
 });

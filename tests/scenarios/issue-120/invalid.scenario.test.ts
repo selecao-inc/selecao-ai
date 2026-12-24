@@ -10,7 +10,9 @@ async function prepare() {
   const parseContent = await loadFunction("lib/content/index.ts", "parseContent");
   const raw: Raw = structuredClone({ services: await getServices(), tags: await getTags(), consults: await getConsults() });
   const run = (data: Raw) => Promise.resolve().then(() => parseContent(data));
-  await expect(run(structuredClone(raw)), "壊す前の実データは検証を通る").resolves.toBeDefined();
+  // 正常時の戻り値は契約に含めない。例外にならないことだけを確かめる。
+  const accepted = await run(structuredClone(raw)).then(() => true, () => false);
+  expect(accepted, "壊す前の実データは検証を通る").toBe(true);
   return { raw, run };
 }
 
@@ -20,10 +22,14 @@ test("型が不正なデータで失敗する", async () => {
   await expect(run(raw)).rejects.toThrow();
 });
 
-// サービス・タグは ID を付け替えると参照切れでも失敗してしまうため、既存の項目の複製を足して重複だけを作る。
+// 重複は、件数（サービス6件・タグ8件）を変えず、参照も有効なまま作る。件数や参照切れの検査で
+// 代わりに失敗して、重複の検査が無い実装を見逃さないため。2件目の ID を1件目と同じにし、
+// 2件目を指していた参照を1件目の ID に付け替える。
 test("サービスの ID が重複したデータで失敗する", async () => {
   const { raw, run } = await prepare();
-  raw.services.push({ ...raw.services[0], name: "重複したサービス" });
+  const [first, second] = raw.services;
+  for (const tag of raw.tags) if (tag.service === second.id) tag.service = first.id;
+  second.id = first.id;
   await expect(run(raw)).rejects.toThrow();
 });
 
@@ -35,7 +41,9 @@ test("ご相談の ID が重複したデータで失敗する", async () => {
 
 test("タグの ID が重複したデータで失敗する", async () => {
   const { raw, run } = await prepare();
-  raw.tags.push({ ...raw.tags[0], label: "重複したタグ" });
+  const [first, second] = raw.tags;
+  for (const consult of raw.consults) if (consult.tag === second.id) consult.tag = first.id;
+  second.id = first.id;
   await expect(run(raw)).rejects.toThrow();
 });
 
