@@ -79,6 +79,20 @@ for (const [id, name] of Object.entries(services)) {
         await expect.poll(() => track.evaluate((node) => node.scrollLeft)).toBeLessThan(start - 1);
       }
       await expect(prev).toBeDisabled();
+      // Chromium の実タッチ入力で横スワイプし、DOMイベントの擬似発火で代用しない。
+      await track.scrollIntoViewIfNeeded();
+      const box = await track.boundingBox();
+      expect(box).not.toBeNull();
+      const session = await page.context().newCDPSession(page);
+      const x = box!.x + box!.width * 0.85;
+      const y = box!.y + Math.min(box!.height / 2, 80);
+      await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+      for (let step = 1; step <= 10; step++) {
+        await session.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x - box!.width * 0.7 * step / 10, y }] });
+      }
+      await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      await session.detach();
+      await expect.poll(() => track.evaluate((node) => node.scrollLeft)).toBeGreaterThan(1);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
     });
   }
