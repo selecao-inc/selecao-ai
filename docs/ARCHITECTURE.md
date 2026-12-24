@@ -17,14 +17,14 @@ flowchart LR
   User -->|HTTPS・DNS の参照先| V
 ```
 
-HCP の VCS 連携・Auto-apply は [infra/README.md のセットアップ記録](../infra/README.md#初回セットアップ済みissue-2) に基づく。全 PR での plan の実行条件は未確認。DNS の設定値・確認方法と main の保護条件は [RUNBOOK](RUNBOOK.md) に集約する。
+HCP の VCS 連携は [infra/README.md のセットアップ記録](../infra/README.md#初回セットアップ済みissue-2) に基づく。Auto-apply は OFF（2026-12-24 に大野が設定画面で確認。[ADR-011](DECISIONS.md#adr-011-hcp-の-auto-apply-を-off-のまま運用する)）で、infra の変更はマージ後に大野が HCP で plan を確かめて Confirm & apply する。全 PR での plan の実行条件は未確認。DNS の設定値・確認方法と main の保護条件は [RUNBOOK](RUNBOOK.md) に集約する。
 
 ## 各サービスの役割と管理境界
 
 | サービス | 役割 | 定義・記録 |
 |---|---|---|
 | GitHub | ソース・Issues・PR、Actions による検証。リポジトリ設定と main 保護は Terraform 管理 | `AGENTS.md`、`.github/`、`infra/github.tf` |
-| HCP Terraform | `infra/` のリモート実行と state 管理。PR で plan をレビューし、人間の承認後の main マージで反映 | `infra/versions.tf`、`infra/README.md` |
+| HCP Terraform | `infra/` のリモート実行と state 管理。PR で plan をレビューし、人間の承認後に main へマージする。マージ後の run は、大野が plan を確かめて Confirm & apply して反映 | `infra/versions.tf`、`infra/README.md` |
 | Vercel | Next.js のビルド・配信、Git 連携。本番ブランチは `main`、`www` は apex へ 308 転送 | `infra/main.tf` |
 | お名前.com | `selecao.ai` の DNS を手作業で管理。Web 用と既存メール用のレコードを保持 | `RUNBOOK.md` の DNS 節（Terraform 管理外） |
 
