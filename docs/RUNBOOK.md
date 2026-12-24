@@ -470,6 +470,19 @@ Vercel の Domains 画面で両ドメインが「Valid Configuration」になり
 
 #40 は仕組みだけを追加し、実キー・値は追加しない（2026-12-24 大野決定）。CONTACT_TO の旧契約とダミー検査は維持。採用キー名・用途別配布・CONTACT_TO 廃止要否は #133 で人が決める。旧契約では SMTP_USER / SMTP_APP_PASSWORD / CONTACT_FROM / CONTACT_TO は production 専用、Preview は送信無効、CONTACT_SEND_ENABLED は後続 API が文字列 true の場合だけ有効とし未設定は無効。
 
+### #40 の既存 NOTION_TOKEN の移行（人が1回行う）
+
+2026-12-24、大野が既存 NOTION_TOKEN を production のみへ配ると決定した。次を大野自身のターミナルで実行する。AI は復号・値の取得・移動をしない。ターミナルの記録やエディタのバックアップに平文を残さず、値をチャットに貼らない。
+
+```bash
+cd /Users/ohnoyusuke/orca/workspaces/selecao-ai/issue-40-env-split/infra
+SOPS_AGE_KEY_FILE="$HOME/.config/sops/age/keys.txt" sops secrets.enc.yaml
+```
+
+開いたエディタの中でだけ、既存のトップレベル NOTION_TOKEN の行を production マップの内側へ移す（値の文字列はそのまま、2スペース字下げ）。preview は空マップ `{}` を置く。CI 予約キーは既存のトップレベルのまま、値も変更しない。NOTION_TOKEN のトップレベルの行は残さない。他のキーは追加しない。保存して終了すると SOPS が再暗号化する。平文の例や値は出力しない。
+
+作業後は「SOPS 編集完了」とだけ返し、commit/push は担当 Codex に任せる。担当はキー名・階層と暗号化状態だけを確認し、値や暗号文をログに表示しない。編集失敗や未知のキーがあれば止める。旧 state アドレスは main.tf の moved ブロックで引き継ぐので、手元で terraform state mv / apply は行わない。期待 plan は追加0・変更1・削除0、既存 NOTION_TOKEN の target から preview だけを除く。大野が HCP の対象 SHA の画面で確認する。
+
 ### 前提と編集
 
 SOPS / age の準備・秘密鍵の配置・暗号化の宛先は [既存の追加手順](../infra/README.md#秘密情報の追加手順) を参照。以下は**リポジトリルートから**順に実行する。エディタのバックアップ・同期・ログに平文を残さない環境を使い、復号結果をターミナルへ表示しない。

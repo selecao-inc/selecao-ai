@@ -37,6 +37,7 @@
 - 理由：暗号化済みファイルの変更を PR で扱い、手動の環境変数設定との乖離を避ける。
 - 影響：キー名は秘密ではない前提。復号値は Terraform state に残る。2026-12-24 の大野決定により #40 は仕組みだけを実装し、実キー・値を追加しない。CONTACT_TO の旧契約とダミー検査を維持し、採用名・用途別配布・廃止要否は #133 で人が決める。鍵管理・移行の前提は [infra/README](../infra/README.md#秘密情報の追加手順)、追加・削除の運用は [RUNBOOK](RUNBOOK.md#環境変数の追加削除sops) を参照。
 - 根拠：`infra/main.tf`、`infra/.sops.yaml`、`infra/README.md`、[Issue #2](https://github.com/selecao-inc/selecao-ai/issues/2)。
+- #40 の移行決定（2026-12-24、大野）：既存 NOTION_TOKEN は production だけに配り、Preview から外す。人が SOPS 内の既存値を production.NOTION_TOKEN へ移し、Terraform の moved ブロックで旧アドレスを引き継ぐ。期待 plan は追加0・変更1・削除0（実 state と対象 SHA の HCP plan は人が確認）。新しいキー・値は発行せず、採用キー名と CONTACT_TO の廃止要否は引き続き #133 で決める。
 
 ## ADR-005: リポジトリの指示は AGENTS.md のみ
 

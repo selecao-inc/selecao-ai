@@ -72,3 +72,9 @@ resource "vercel_project_environment_variable" "secret" {
   target     = [jsondecode(each.key)[0]]
   sensitive  = true
 }
+
+# #156 の既存変数を再作成せず引き継ぎ、target から Preview だけを外す（2026-12-24 大野決定）。
+moved {
+  from = vercel_project_environment_variable.secret["NOTION_TOKEN"]
+  to   = vercel_project_environment_variable.secret["[\"production\",\"NOTION_TOKEN\"]"]
+}

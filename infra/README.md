@@ -120,9 +120,11 @@ export SOPS_AGE_KEY_FILE="$HOME/.config/sops/age/keys.txt"
 
 2026-12-24 の大野決定に従い、#40 は環境分離の仕組みだけを追加する。実キー・値は追加せず、既存 CI 予約キーだけの暗号化ファイルはそのまま受け付ける。旧契約の SMTP_USER / SMTP_APP_PASSWORD / CONTACT_FROM / CONTACT_TO は将来 production 専用、Preview は本番資格情報なし・送信無効。CONTACT_SEND_ENABLED は後続 API で文字列 true だけを有効とし、未設定は無効。CONTACT_TO のダミー検査と旧契約の記録を維持するが、採用キー名・用途別配布・廃止要否は #133 で人が決める。
 
-既存ファイルにはトップレベルの CI 予約キーに加え、旧フラット形式の NOTION_TOKEN がある（#156）。新しい入力検査はこの旧形式を拒否するため、現状は移行判断待ちでマージ不可。CI 予約キーだけ・plan 差分0という初回記録はキー抽出漏れによる誤りで、撤回する。NOTION_TOKEN の配布先と旧 resource アドレスからの移行方法を人が決め、値を扱う SOPS 編集は人が行う。決定と移行案が固まってから期待 plan の追加・変更・削除件数と対象を PR に記載し、大野が対象 SHA の HCP 画面で実 state と照合する。GitHub のチェック成功だけでは plan 内容確認済みと扱わない。
+既存ファイルにはトップレベルの CI 予約キーに加え、旧フラット形式の NOTION_TOKEN がある（#156）。初回の「CI予約キーだけ・plan差分0」は抽出漏れであり撤回済み。2026-12-24、大野が NOTION_TOKEN を production だけに配り Preview には配らないと決定した。人が SOPS エディタで既存値を production.NOTION_TOKEN へ移す。値の新規発行・変更はせず、CI 予約キーはトップレベルのまま維持、preview は空マップとする。手順は RUNBOOK の環境変数の節を参照。
 
-既存 state に旧フラット形式の Vercel 変数がある場合、アドレスと target が変わるため、この0件想定を適用しない。人が各キーの移行先・旧 target を確認し、値を表示せず SOPS で環境マップへ移し、個別の state 移行方針を別途レビューする。旧値を Preview へ複製する fallback はない。手元で state 操作・apply はしない。
+main.tf の moved ブロックで旧 `secret["NOTION_TOKEN"]` を新しい `secret["[\"production\",\"NOTION_TOKEN\"]"]` へ引き継ぐ。固定 provider 5.24.1 は target を更新できるため、期待 plan は追加0・変更1・削除0。対象はこの Vercel 変数だけで、ID・key・value・sensitive を維持し、target から preview を外す。GitHub Actions / Dependabot secret と project/domain/repository/保護は変更0。SOPS の入力形式の移行はこの件数に含めない。
+
+これは実 state の確認結果ではない。旧アドレスが state に存在しない場合や drift がある場合は件数が変わり得るため、大野が対象 SHA の HCP plan で moved の表示・同じ ID・target・件数と全対象を確認する。新規作成・削除・置換、値の意図しない変更、その他 resource の差分があれば止める。手元で state 操作・apply はしない。SOPS 編集前の旧形式は postcondition が拒否するため、移行前の HCP チェック失敗を合格と扱わない。
 
 シナリオはダミーによる provider schema の sensitive を実評価するが、schema の再付与により途中の nonsensitive 化までは検出できない。式・local のソースレビューで値と復号結果全体を nonsensitive 化していないことを補う。非秘密の環境名・キー名だけは for_each 用に公開する。
 
