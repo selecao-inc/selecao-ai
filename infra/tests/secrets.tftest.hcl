@@ -12,7 +12,7 @@ run "missing_key" {
   command = plan
   override_data {
     target = data.sops_file.secrets
-    values = { data = {} }
+    values = { data = {}, raw = jsonencode({ production = {}, preview = {} }) }
   }
   assert {
     condition     = length(github_actions_secret.scenario_bypass) == 0
@@ -28,18 +28,18 @@ run "missing_key" {
   }
 }
 
-run "legacy_keys" {
+run "environment_keys" {
   command = plan
   override_data {
     target = data.sops_file.secrets
-    values = { data = { EXISTING_KEY = "fixture-value" } }
+    values = { data = { "production.EXISTING_KEY" = "fixture-value" }, raw = jsonencode({ production = { EXISTING_KEY = "fixture-value" }, preview = {} }) }
   }
   assert {
-    condition     = toset(keys(vercel_project_environment_variable.secret)) == toset(["EXISTING_KEY"])
-    error_message = "Existing Vercel resource addresses must stay unchanged."
+    condition     = toset(keys(vercel_project_environment_variable.secret)) == toset([jsonencode(["production", "EXISTING_KEY"])])
+    error_message = "環境とキー名から安定した resource ID を作る。"
   }
   assert {
-    condition     = vercel_project_environment_variable.secret["EXISTING_KEY"].value == "fixture-value"
+    condition     = vercel_project_environment_variable.secret[jsonencode(["production", "EXISTING_KEY"])].value == "fixture-value"
     error_message = "Existing values must stay unchanged."
   }
   assert {
@@ -56,10 +56,10 @@ run "reserved_key" {
   command = plan
   override_data {
     target = data.sops_file.secrets
-    values = { data = { EXISTING_KEY = "fixture-value", GITHUB_ACTIONS_VERCEL_AUTOMATION_BYPASS_SECRET = "fixture-bypass" } }
+    values = { data = { "production.EXISTING_KEY" = "fixture-value", GITHUB_ACTIONS_VERCEL_AUTOMATION_BYPASS_SECRET = "fixture-bypass" }, raw = jsonencode({ production = { EXISTING_KEY = "fixture-value" }, preview = {}, GITHUB_ACTIONS_VERCEL_AUTOMATION_BYPASS_SECRET = "fixture-bypass" }) }
   }
   assert {
-    condition     = toset(keys(vercel_project_environment_variable.secret)) == toset(["EXISTING_KEY"])
+    condition     = toset(keys(vercel_project_environment_variable.secret)) == toset([jsonencode(["production", "EXISTING_KEY"])])
     error_message = "GitHub-only key must not reach Vercel variables."
   }
   assert {
@@ -84,7 +84,20 @@ run "empty_key" {
   command = plan
   override_data {
     target = data.sops_file.secrets
-    values = { data = { GITHUB_ACTIONS_VERCEL_AUTOMATION_BYPASS_SECRET = "" } }
+    values = { data = { GITHUB_ACTIONS_VERCEL_AUTOMATION_BYPASS_SECRET = "" }, raw = jsonencode({ GITHUB_ACTIONS_VERCEL_AUTOMATION_BYPASS_SECRET = "" }) }
   }
   expect_failures = [github_actions_secret.scenario_bypass, github_dependabot_secret.scenario_bypass]
+}
+
+# CI 用の鍵を環境マップに誤配置しても Vercel へ配らない。
+run "nested_reserved_key" {
+  command = plan
+  override_data {
+    target = data.sops_file.secrets
+    values = {
+      data = { "preview.GITHUB_ACTIONS_VERCEL_AUTOMATION_BYPASS_SECRET" = "fixture-only" }
+      raw = jsonencode({ production = {}, preview = { GITHUB_ACTIONS_VERCEL_AUTOMATION_BYPASS_SECRET = "fixture-only" } })
+    }
+  }
+  expect_failures = [data.sops_file.secrets]
 }

@@ -59,7 +59,7 @@ pbcopy < /dev/null
 - Preview の取得は GitHub Deployments / statuses を使う。2026-11-27、Codex が deployments API（per_page=3）を取得した結果は空配列だった。設定の無効化が原因とまでは断定しない。`infra/main.tf` の `git_provider_options.create_deployments=true` を HCP で反映し、新しい deployment で GitHub への投稿と実際の環境名が Preview / Production に一致することを確認する。実データは fixture に反映する。既存 deployment の履歴が遡って作られるとは扱わない。投稿がない場合は別 URL に代替せず停止する。
 - 今回のローカル検証には実鍵・実 Vercel Preview・HCP apply を使わない。実サービスでの受け入れ結果は未確認として別途追記する。
 
-ローカル検証は Node / pnpm を `package.json` の版にそろえる。初回は `pnpm exec playwright install chromium` を実行してから通常の検証コマンドを実行する（CI は Chromium をインストールする）。Terraform は `versions.tf` の固定版で次を実行する。`terraform test` は全 provider を mock にし、鍵なし・既存キー・予約キー・空の鍵の4ケースを plan だけで検査する。実鍵の復号や HCP への plan / apply は行わない。
+ローカル検証は Node / pnpm を `package.json` の版にそろえる。初回は `pnpm exec playwright install chromium` を実行してから通常の検証コマンドを実行する（CI は Chromium をインストールする）。Terraform は `versions.tf` の固定版で次を実行する。`terraform test` は全 provider を mock にし、鍵なし・環境別キー・予約キー・空の鍵・環境内の予約キー誤配置の5ケースを plan だけで検査する。実鍵の復号や HCP への plan / apply は行わない。
 
 2026-11-27、Codex が Node 24.22.2 / pnpm 10.28.0 で install・lint・typecheck・test（7ファイル116件）を exit 0 で確認。実 Chromium で別 origin への redirect に header が漏れないことも含む。build は既存 Next.js 16.4.3 の脆弱性警告で初回 exit 1、同じコマンドの再実行は警告付き exit 0。依存更新は今回に含めていない。Terraform 1.16.6 の fmt / validate、mock test 4件、workflow の actionlint も成功した。実鍵・Vercel Preview の実アクセス・HCP apply・必須化の受け入れは未実施。
 

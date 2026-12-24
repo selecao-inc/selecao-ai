@@ -44,7 +44,7 @@ data "sops_file" "secrets" {
         for name, entries in yamldecode(self.raw) :
         name == "GITHUB_ACTIONS_VERCEL_AUTOMATION_BYPASS_SECRET" ?
         (entries != null && jsonencode(entries) == jsonencode(tostring(entries))) :
-        (contains(["production", "preview"], name) && can(keys(entries)) && alltrue([
+        (contains(["production", "preview"], name) && can(keys(entries)) && !contains(try(keys(entries), []), "GITHUB_ACTIONS_VERCEL_AUTOMATION_BYPASS_SECRET") && alltrue([
           for value in entries : value != null && jsonencode(value) == jsonencode(tostring(value))
         ]))
       ]) && can(keys(yamldecode(self.raw))), false)
