@@ -50,7 +50,7 @@ export function ConversationDemo() {
       <div
         role="img"
         aria-label={DEMO.label}
-        className="box-border flex w-full max-w-[720px] flex-col gap-4 rounded-[28px] border border-line bg-surface p-6 shadow-[0_8px_32px_rgba(0,0,0,0.06)]"
+        className="box-border flex w-full max-w-[720px] flex-col gap-4 rounded-[28px] border border-line bg-bg p-6 shadow-[0_8px_32px_rgba(0,0,0,0.06)]"
       >
         {/* 高さを固定し、相談が入れ替わってもページが上下に動かないようにする */}
         <div
@@ -58,7 +58,7 @@ export function ConversationDemo() {
           className="flex h-[340px] flex-col justify-end gap-4 overflow-hidden sp:h-[500px]"
         >
           {!typing && (
-            <div className="max-w-[80%] self-end rounded-[20px] bg-sub px-[18px] py-2.5">{p.q}</div>
+            <div className="max-w-[80%] self-end rounded-[20px] bg-muted px-[18px] py-2.5">{p.q}</div>
           )}
           {phase === "think" && (
             <div className="flex gap-1.5 px-0.5 py-2 text-[22px] leading-none">
@@ -82,7 +82,7 @@ export function ConversationDemo() {
           )}
           {showFlow && (
             <div className="ml-10 flex flex-col gap-3 rounded-2xl border border-line px-4 py-3.5 sp:ml-0">
-              <div className="flex justify-between gap-3 text-xs text-faint">
+              <div className="flex justify-between gap-3 text-xs text-sub">
                 <span>
                   {DEMO.flowPrefix}
                   {p.job}
@@ -105,7 +105,7 @@ export function ConversationDemo() {
                       </span>
                       <span className="flex min-w-0 flex-col">
                         <span className="text-[13px] leading-[1.6] font-medium">{s.label}</span>
-                        <span className="text-[11px] leading-normal text-faint">{s.who}</span>
+                        <span className="text-[11px] leading-normal text-sub">{s.who}</span>
                       </span>
                     </div>
                   );
@@ -125,7 +125,7 @@ export function ConversationDemo() {
                 <span className="ml-0.5 inline-block h-[18px] w-px animate-caret bg-ink align-[-3px]" />
               </>
             ) : (
-              <span className="text-faint">{DEMO.placeholder}</span>
+              <span className="text-sub">{DEMO.placeholder}</span>
             )}
           </div>
           <span
@@ -145,7 +145,7 @@ export function ConversationDemo() {
             key={label}
             href="#services"
             className={`inline-flex min-h-10 items-center rounded-full border px-[18px] text-sm ${
-              k === p.cat ? "border-ink bg-ink text-white" : "border-line bg-surface text-[#404040]"
+              k === p.cat ? "border-ink bg-ink text-white" : "border-line bg-bg text-[#404040]"
             }`}
           >
             {label}

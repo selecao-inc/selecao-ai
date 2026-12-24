@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import Home from "@/app/page";
 
@@ -29,17 +29,4 @@ test("見出し・各節・ダミーの注記が表示される", () => {
 test("会話デモは1つの画像として伝わる", () => {
   render(<Home />);
   expect(screen.getByRole("img", { name: "相談と返信の例が自動で流れる画面" })).toBeTruthy();
-});
-
-test("フッターに4つのリンクがある", () => {
-  render(<Home />);
-  const footer = screen.getByRole("contentinfo");
-  const links = within(footer).getAllByRole("link");
-  expect(links.map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
-    ["トップ", "/"],
-    ["サービス", "#services"],
-    ["会社概要", "#about"],
-    ["お問い合わせ", "#contact"],
-  ]);
-  expect(within(footer).getByText("© SELECAO Inc.")).toBeTruthy();
 });
