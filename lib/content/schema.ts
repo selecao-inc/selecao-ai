@@ -15,7 +15,7 @@ export const Service = z.strictObject({
 export type Service = z.infer<typeof Service>;
 export const Tag = z.strictObject({ id: text, label: text, service: ServiceId });
 export type Tag = z.infer<typeof Tag>;
-export const Consult = z.strictObject({ id: text, title: text, tag: text, description: text });
+export const Consult = z.strictObject({ id: text, title: text, tag: text, description: text, isPick: z.boolean() });
 export type Consult = z.infer<typeof Consult>;
 export const Company = z.strictObject({
   name: text, corporateNumber: text, established: text, representative: text,
@@ -34,6 +34,9 @@ export const Content = z.strictObject({
       if (seen.has(item.id)) ctx.addIssue({ code: "custom", path: [key, index, "id"], message: "ID が重複しています" });
       seen.add(item.id);
     });
+  }
+  if (content.consults.filter(c => c.isPick).length !== 5) {
+    ctx.addIssue({ code: "custom", path: ["consults"], message: "スマホ先頭の相談は5件を選んでください" });
   }
   const services = new Set(content.services.map(s => s.id));
   const tags = new Set(content.tags.map(t => t.id));
