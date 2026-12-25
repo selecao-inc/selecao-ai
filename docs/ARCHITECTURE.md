@@ -12,6 +12,14 @@ BotID Basic は `instrumentation-client.ts` で POST の保護を登録し、ル
 
 実ルートの送り先は未接続で必ず失敗する `unavailableSinks`。架空の登録成功を返さない。`createMockContactSinks()` はテスト専用で、実ルートから使用しない。実APIの実装・結線は #130〜#133 の範囲。build とテストに実際の認証情報・外部送信は不要。画面は #129 が担当するため、この PR に画面・スクリーンショットはない。
 
+## 自動返信メール（Issue #132）
+
+`lib/contact/mail.ts` の `createMailSink({ sendMail })` は `ContactSinks["mail"]` を返し、入力されたメールアドレスだけに固定文の受付メールを1回送る。件名・本文は PRD「自動返信メール」の固定文の末尾に送信専用の案内を加えたもの（2026-12-22 大野決定、2026-12-25 訂正）。送信者が書いた内容（お名前を含む）は載せず、HTML 版は付けない。From は `株式会社セレソン <no-reply@selecao.ai>`、Reply-To は `info@selecao.ai`。
+
+`createGmailSendMail({ user, pass })` は Gmail SMTP（`smtp.gmail.com:465`、接続時から TLS、証明書検証あり、接続・挨拶・無通信・DNS の待ちをそれぞれ10秒で打ち切る）の送信手段を作る。認証は `yusuke.ohno@selecao.ai` とこのサイト専用のアプリパスワード、From は別名を使う。user・pass のどちらかが未設定・空文字なら送信手段を作らず、sink は何も送らずに終わる。nodemailer のログは無効にし、送信失敗は原文を含まない一定のエラーで reject する。自動再送・宛先ごとの送信回数の制限はしない（制限は M2 では作らない。2026-12-25 大野決定）。
+
+環境変数の名前・実ルートへの結線は #133。実送信は未確認で、検証は注入した `sendMail` と nodemailer のモックだけを使う。
+
 M1 の基盤と M2 のデザインの基盤・トップページの構成。根拠は [AGENTS.md](../AGENTS.md)、[package.json](../package.json)、[Next.js 設定](../next.config.ts)、[infra](../infra/README.md)、[CI](../.github/workflows/ci.yml)。外部サービスの実設定をこの文書作成時に再確認したものではない。
 
 ## 構成図
