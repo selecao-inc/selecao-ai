@@ -173,7 +173,7 @@ runner は Vitest 起動前に OS の一時ディレクトリへ対象のルー�
 
 adapter は `terraform test -json` の完了件数・diagnostic・status・exit code を照合し、成功は `true`、`Test assertion failed` だけの不一致は `false` を返す。`expect_failures` の対象が拒否されなかった場合も、診断が `Missing expected failure` のみで、1件の完了した検査と exit=1 が一致したときだけ仕様不一致の `false` とする。未宣言の対象や対象名の誤記もこの不一致に含まれ、実装後に成功するまで合格しない。対象名のレビューも必要になる。シナリオは戻り値を必ず `expect(...).toBe(true)` で検査する。初期化失敗・起動不能・構文/評価エラー・timeout・不正/欠落 report・件数不一致・別エラーの混在は通常の Error であり、assertion に変換しない。reporter・反転合格・pr-guard の既存判定は変更しない。
 
-既定の Vitest test/hook timeout は **15秒**、runner の子プロセス timeout は **180秒**を維持する。事前 init は最大120秒、各 Terraform 評価は最大10秒で打ち切り、初期化を test/hook 内へ入れない。`.github/scripts/terraform-scenario.test.ts` は固定版の実行と実 Vitest report を使い、成功・不一致・起動不能・評価エラー・拒否の検査と、既存 judge の pass/fail を確認する。実秘密・実 API・HCP state の移行や plan はこの検査の証拠に含まれない。
+既定の Vitest test/hook timeout は **15秒**、runner の子プロセス timeout は **180秒**を維持する。事前 init は最大120秒、各 Terraform 評価は最大10秒で打ち切り、初期化を test/hook 内へ入れない。`.github/scripts/terraform-scenario.test.ts` は固定版の実行と実 Vitest report を使い、成功・不一致・起動不能・評価エラー・拒否の検査と、既存 judge の pass/fail を確認する。実秘密・実 API・HCP state の移行や plan はこの検査の証拠に含まれない。この自己テストのダミー入力は #40 の環境別 map（`data` と `raw` を同じ構造から作る）に合わせ、環境の分離・target・resource ID の形式は検査しない。それらは `tests/scenarios/issue-40/` が検査する（Issue #170）。
 
 全 Vitest シナリオが事前 init に依存するため、Terraform を直接使わない検査も registry 障害や版の不一致では Error で止まる。base の固定版と head の required_version を照合するので、両者を同時に上げるだけでは既存 Vitest 回帰を通せない。版上げは対応版を移行する別 factory Issue で手順を承認してから行い、本 PR では自動追従や不一致の許容を設けない。
 
