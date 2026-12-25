@@ -18,7 +18,7 @@ const textFields = [
 ] as const;
 
 export function ContactForm() {
-  const { draft, setDraft, setSent } = useContact();
+  const { step, setStep, draft, setDraft, setSent } = useContact();
   const router = useRouter();
   const query = useSearchParams();
   const [invalid, setInvalid] = useState<string[]>([]);
@@ -43,8 +43,12 @@ export function ContactForm() {
     }
     setDraft(result.data);
     setSent(false);
+    // cacheComponents の非表示ページにも入力を残さないよう、遷移より先に外す。
+    setStep("confirm");
     router.push("/contact/confirm");
   }
+
+  if (step !== "input") return null;
 
   return <section className="mx-auto flex max-w-content flex-wrap gap-x-20 gap-y-12 px-gutter pt-section-y pb-26 sp:gap-y-7 sp:pt-2 sp:pb-14">
     <div className="flex min-w-0 flex-[1_1_280px] flex-col gap-5 sp:gap-3">
