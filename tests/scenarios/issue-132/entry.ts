@@ -19,8 +19,8 @@ export async function loadSink(sendMail: SendMail): Promise<ContactSinks["mail"]
   return sink;
 }
 
-// 2026-12-25 大野決定: PRD「自動返信メール」全文を改変しない。
-// 12/22 の末尾追記指定より新しい全文指定を使う。CRLF/LF と最終改行だけは本文の差としない。
+// 12/25 main訂正: 12/22の決定は有効。PRDの固定文の末尾に送信専用の案内を加える。
+// CRLF/LF と最終改行だけは本文の差としない。
 export const subject = "【株式会社セレソン】お問い合わせを受け付けました";
 export const body = `このメールは、株式会社セレソンのWebサイトからお問い合わせいただいた方へ
 自動でお送りしています。
@@ -37,7 +37,9 @@ export const body = `このメールは、株式会社セレソンのWebサイ�
 株式会社セレソン
 https://selecao.ai
 info@selecao.ai
-――――――――――――――――`;
+――――――――――――――――
+
+このメールは送信専用のアドレスからお送りしています。ご返信・お問い合わせは info@selecao.ai までお願いします。`;
 
 export const submission = {
   name: "検査用氏名132", email: "scenario132@example.invalid", company: "検査用会社132",

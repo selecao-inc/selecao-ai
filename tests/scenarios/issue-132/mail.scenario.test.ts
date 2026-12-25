@@ -16,7 +16,7 @@ test("受付メールの件名が決定された固定文である", async () =>
   expect(messages[0].subject).toBe(subject);
 });
 
-test("本文が承認済み PRD の全文と一致する", async () => {
+test("本文が PRD の固定文と末尾の送信専用案内に一致する", async () => {
   const { messages } = await capture();
   expect(messages[0].text.replaceAll("\r\n", "\n").replace(/\n$/, "")).toBe(body);
 });
