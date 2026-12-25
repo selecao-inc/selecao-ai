@@ -5,7 +5,7 @@ vi.mock("botid/server", () => ({ checkBotId: vi.fn(async () => ({ isBot: false, 
 vi.mock("botid/client/core", () => ({ initBotId: vi.fn() }));
 afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks(); });
 
-test("実ルートも送信無効では BotID・外部送信を呼ばず、同じ origin の Preview 要求に no-store を返す", async () => {
+test("実ルートは Preview の origin を403で拒否し、BotIDを呼ばず no-store を返す", async () => {
   vi.stubEnv("CONTACT_SEND_ENABLED", "false");
   vi.spyOn(console, "info").mockImplementation(() => {});
   const { POST } = await import("../app/api/contact/route");
