@@ -117,5 +117,27 @@ export function sentStrings(sent: Sent[]) {
     else if (value && typeof value === "object") Object.values(value).forEach(walk);
   };
   walk(payload);
-  return { payload: payload as Record<string, unknown>, strings, raw: sent[0].body };
+  const message = payload as Record<string, unknown>;
+  return { payload: message, strings, displayed: displayedStrings(message), raw: sent[0].body };
+}
+
+// Slack に表示される文字列だけを集める。必要な項目（会社名・お名前・種別・リンク）はここで検査し、
+// metadata など表示されない場所にだけ入れた実装を合格させない。
+// 表示対象: 最上位の text と、blocks の中のキー text・url の文字列（section・context・header・
+// rich_text の text、ボタンや rich_text のリンクの url）。attachments（旧形式）は数えない。
+// 特殊記法・全文の検査は、表示されない場所も含めて strings（JSON 全体）で行う。
+export function displayedStrings(payload: Record<string, unknown>) {
+  const shown: string[] = [];
+  if (typeof payload.text === "string") shown.push(payload.text);
+  const walk = (value: unknown) => {
+    if (Array.isArray(value)) value.forEach(walk);
+    else if (value && typeof value === "object") {
+      for (const [key, child] of Object.entries(value)) {
+        if (typeof child === "string") { if (key === "text" || key === "url") shown.push(child); }
+        else walk(child);
+      }
+    }
+  };
+  walk(payload.blocks);
+  return shown;
 }
