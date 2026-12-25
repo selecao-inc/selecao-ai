@@ -1,27 +1,69 @@
 @import "tailwindcss";
 
-/* スマートフォン（幅 760px 以下）。案G の切り替え幅 */
+/* デザインの基盤（Issue #119）。値の正本は docs/design/README.md のトークン表（canvas/styles/site.css の :root）。
+   ページ・部品では色コードや px を直書きせず、ここで定義したクラス（bg-primary・text-h2・px-gutter など）を使う */
+
+/* スマートフォン（幅 760px 以下）。境目はこの1つだけ */
 @custom-variant sp (@media (max-width: 760px));
 
-@theme {
+/* static: 部品の CSS から var() で参照するため、使われていない値も出力する */
+@theme static {
+  /* 色 */
+  --color-bg: #ffffff; /* ベース */
+  --color-primary: #16170f; /* プライマリ（黒）。最重要ボタン */
+  --color-on-primary: #ffffff;
+  --color-secondary: #fff8d9; /* セカンダリ（淡い黄色）。2番目のボタン・タグ */
+  --color-secondary-line: #efe6c0;
+  --color-ink: #16170f; /* 本文 */
+  --color-ink-2: #3e4038; /* 説明文 */
+  --color-sub: #55574f; /* 補足・ラベル */
+  --color-faint: #a9a79c; /* 未入力・薄い表示 */
+  --color-line: #dddbd1; /* 枠線 */
+  --color-line-2: #eeede6; /* 表の罫線 */
+  --color-muted: #f4f3ee; /* 画面イメージの地 */
+
+  /* 書体。next/font の変数（app/layout.tsx）を使う */
   --font-sans: var(--font-noto-sans-jp), system-ui, sans-serif;
+  --font-en: var(--font-space-grotesk), var(--font-noto-sans-jp), sans-serif;
 
-  /* 地の色（うすクリーム） */
-  --color-ground: #fdfcfa; /* ページ */
-  --color-surface: #ffffff; /* 会話の枠 */
-  --color-sub: #f5f4f1; /* 吹き出し・問い合わせ枠 */
-  --color-ph: #eeede9; /* 画像の仮枠 */
-  --color-line: #e7e5e0; /* 罫線 */
+  /* 文字の大きさ（スマホの値は下の :root で上書き） */
+  --text-display: 46px; /* h1 */
+  --text-display--line-height: 1.4;
+  --text-h2: 32px;
+  --text-h2--line-height: 1.4;
+  --text-h3: 22px;
+  --text-h3--line-height: 1.4;
+  --text-lead: 17px;
+  --text-body: 16px;
+  --text-small: 14px;
+  --text-caption: 13px;
+  --leading-body: 1.8;
+  --leading-heading: 1.4;
 
-  /* 文字 */
-  --color-ink: #0a0a0a;
-  --color-muted: #525252; /* 補足 */
-  --color-faint: #666666; /* 薄い補足 */
+  /* 余白・寸法 */
+  --container-content: 1200px; /* max-w-content */
+  --spacing-gutter: 32px; /* 左右の余白 px-gutter */
+  --spacing-section-y: 88px; /* セクションの上下 py-section-y */
+  --spacing-hero-y: 72px; /* ページ見出しの上下 */
+  --spacing-header-h: 80px; /* ヘッダーの高さ */
+
+  /* 角丸 */
+  --radius-pill: 999px;
+  --radius-card: 20px;
+  --radius-panel: 24px;
+  --radius-field: 16px;
+
+  /* 影 */
+  --shadow-hover: 0 14px 32px rgb(22 23 15 / 0.1);
+  --shadow-btn: 0 6px 16px rgb(22 23 15 / 0.12);
+  --shadow-float: 0 12px 32px rgb(22 23 15 / 0.12);
+
+  /* 動き */
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* 旧トップ（案G）専用。#124 でトップを置き換えるときに、利用箇所と一緒に消す */
   --color-dummy: #b42318; /* ダミーの注記のみ */
-
-  /* 差し色。送信ボタン（入力中）とカーソルだけに使う。色は未決のため暫定値で、変えるときはここだけを直す */
-  --color-accent: #2f6bff;
-
+  --color-accent: #2f6bff; /* 会話デモの送信ボタンとカーソル。色は未決の暫定値 */
   --animate-caret: caret 1s steps(1) infinite;
   --animate-dot: dot 1.2s infinite;
   --animate-pulse-ring: pulse-ring 1s infinite;
@@ -48,17 +90,60 @@
   }
 }
 
-/* 明るい配色のみ（OS がダークでも明るく表示する） */
-:root {
-  color-scheme: light;
+@layer base {
+  /* PC とスマホで変わる値はトークン側で持つ。ページごとに書き分けない */
+  @media (max-width: 760px) {
+    :root {
+      --text-display: 30px;
+      --text-h2: 24px;
+      --text-h3: 19px;
+      --text-lead: 16px;
+      --spacing-gutter: 20px;
+      --spacing-section-y: 44px;
+      --spacing-hero-y: 28px;
+      --spacing-header-h: 60px;
+    }
+  }
+
+  /* 明るい配色のみ（OS がダークでも明るく表示する） */
+  :root {
+    color-scheme: light;
+  }
+
+  body {
+    background: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: var(--leading-body);
+  }
+
+  a:hover {
+    color: var(--color-ink-2);
+  }
+
+  h1,
+  h2,
+  p {
+    text-wrap: pretty;
+  }
 }
 
-h1,
-h2,
-p {
-  text-wrap: pretty;
+/* スクロールで浮かび上がる。対応ブラウザだけで動かし、非対応・「動きを減らす」設定では最初から表示する */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
 }
 
-a:hover {
-  opacity: 0.7;
+@utility rise {
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      /* animation の一括指定は timeline を初期化するので、timeline・range を後に書く */
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 60%;
+    }
+  }
 }
