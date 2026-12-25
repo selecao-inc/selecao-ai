@@ -38,13 +38,20 @@ async function eachPage(page: Page, check: (path: string, response: Response) =>
 function policies(response: Response) {
   const header = response.headers()["content-security-policy"];
   expect(header, "Content-Security-Policy が無い").toBeTruthy();
-  return header!.split(",").map((policy) => new Map(policy.split(";").map((part) => part.trim().split(/\s+/)).filter((tokens) => tokens[0] !== "").map(([name, ...values]) => [name.toLowerCase(), values])));
+  return header!.split(",").map((policy) => {
+    const directives = new Map<string, string[]>();
+    for (const [name, ...values] of policy.split(";").map((part) => part.trim().split(/\s+/)).filter((tokens) => tokens[0] !== "")) {
+      // CSP の仕様では同じディレクティブが重なると最初のものだけが効く。ブラウザと同じく先勝ちにする。
+      if (!directives.has(name.toLowerCase())) directives.set(name.toLowerCase(), values);
+    }
+    return directives;
+  });
 }
 
-// BotID は Vercel 上では自サイトの経路で配信されるため 'self' で足りる見込み。
-// 外部ホストを足す場合も、vercel.com 配下の https の具体的なホストに限る（ワイルドカード・パスは不可）。
-const botIdHost = /^https:\/\/([a-z0-9-]+\.)*vercel\.com$/;
-const allowedScriptSource = (source: string) => source === "'self'" || source === "'unsafe-inline'" || botIdHost.test(source);
+// BotID は Vercel 上では自サイトの経路で配信される（botid の README:
+// "On Vercel, BotID challenge and detection requests are routed automatically"）。
+// そのため「自サイトと BotID」は 'self' で満たし、外部ホストは1つも許さない。
+const allowedScriptSource = (source: string) => source === "'self'" || source === "'unsafe-inline'";
 
 test("全ページの応答に HSTS・frame-ancestors・Referrer-Policy・Permissions-Policy・X-Content-Type-Options・CSP が付く", async ({ page }) => {
   test.setTimeout(90_000);
