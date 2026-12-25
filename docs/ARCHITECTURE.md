@@ -113,9 +113,9 @@ Notion の「お知らせ」DB（データソース ID `43ea3f4b-617d-8178-b04f-
 - **本文**: 段落・見出し1〜3・箇条書き・番号付きの6種だけを `{ type, richText: [{ text, bold, href? }] }` にする。生 HTML・埋め込み・未知の種類は捨てる。リンクは URL として解釈でき、`https:`・`http:`・`mailto:` のものだけを残す（`javascript:`・`data:` や相対パスは文字だけ残してリンクを外す）。入れ子の子ブロックは取らない。HTML への描画は #128 の責務
 - **環境と鍵**: `VERCEL_ENV` を優先し、Vercel の外（ローカル・CI の `next build`）は development、Vitest は test として扱う。鍵 `NOTION_TOKEN` はサーバー側だけで読む。本番で鍵が無ければ例外でビルドを止め、本番以外で鍵が無ければモックを返す（通信しない）。変数名の確定と Vercel への配線は #133
 - **失敗時**: 取得の失敗は空データにせず例外のまま返す。ビルド中ならビルドが失敗し、ISR の再生成中なら前回生成したページが出続ける（2026-12-25 大野決定。実配信での確認は #128 以降）
-- **回数制限**: Notion の平均 3 回/秒に合わせ、一覧の本文は1件ずつ順に取る
+- **回数制限**: Notion の制限（平均 3 回/秒）に向けて、一覧の本文は1件ずつ順に取り、同時の通信数を1に抑える。間隔の制御はしないため、応答が速ければ超え得る。超えたときの 429 は例外として伝わる。実通信の前（#133）に、記事数に応じて間隔の制御が要るかを確かめる
 
-テストは `tests/news.test.ts`（日付・スラッグ・リンクの許可・概要・重複・モックの形・通信のカーソルと失敗）。合格シナリオは `pnpm exec vitest run --config tests/scenarios/vitest.config.mts tests/scenarios/issue-121`。
+テストは `tests/news.test.ts`（日付・スラッグ・リンクの許可・概要・重複・モックの形・通信のカーソルと失敗）。合格シナリオは `pnpm exec vitest run --config tests/scenarios/vitest.config.mts tests/scenarios/issue-121 --reporter=default`（#120 と同じ。設定の reporter を使うときは `SCENARIO_REPORT` に出力先が要る）。
 
 ## 文章データ（Issue #120）
 

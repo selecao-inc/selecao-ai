@@ -34,7 +34,8 @@ export function createNewsReader(options: { environment: Environment; token?: st
   return {
     async listNews() {
       const items: NewsItem[] = [];
-      // Notion の回数制限（平均 3 回/秒）を超えないよう、本文は1件ずつ取る
+      // Notion の回数制限（平均 3 回/秒）に向けて同時の通信数を1に抑える。速度の上限までは保証しない。
+      // 超えたときの 429 は例外として伝わる（ビルドなら失敗、ISR なら前回のページのまま）
       for (const meta of await published()) items.push(toItem(meta, toBlocks(await source.listBlocks(meta.id))));
       return items;
     },
