@@ -125,8 +125,8 @@ README は設計書・マイルストーンの管理先として Notion を挙�
 
 2026-12-25 の大野決定に従い、`next.config.ts` の `headers()` で全経路（404 を含む）に固定ヘッダーを付ける。proxy と nonce は使わず、静的生成・ISR を維持する。
 
-- CSP: `script-src self unsafe-inline; frame-ancestors self`。スクリプトの外部ホストは許可しない。Vercel BotID は自サイト経由で配信するため `self` で満たす。
-- Next.js のインラインスクリプトを動かすため `unsafe-inline` を許す。XSS があった場合に CSP で防げる範囲は nonce 方式より狭い。利用者の HTML は表示せず、お知らせも生 HTML を通さない（#121）前提で受け入れた決定。M3 の GTM・GA4 追加時に方式と許可元を見直す。現時点では両者の外部スクリプトを許可しない。
+- CSP: `script-src 'self' 'unsafe-inline'; frame-ancestors 'self'`。スクリプトの外部ホストは許可しない。Vercel BotID は自サイト経由で配信するため `'self'` で満たす。
+- Next.js のインラインスクリプトを動かすため `'unsafe-inline'` を許す。XSS があった場合に CSP で防げる範囲は nonce 方式より狭い。利用者の HTML は表示せず、お知らせも生 HTML を通さない（#121）前提で受け入れた決定。M3 の GTM・GA4 追加時に方式と許可元を見直す。現時点では両者の外部スクリプトを許可しない。
 - HSTS: `max-age=31536000`（1年）。サブドメインへの強制は追加しない。
 - Referrer-Policy: `strict-origin-when-cross-origin`。
 - Permissions-Policy: `camera=(), microphone=(), geolocation=()`（サイトが使わない機能を無効化）。
