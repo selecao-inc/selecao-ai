@@ -132,3 +132,16 @@ README は設計書・マイルストーンの管理先として Notion を挙�
 `/services` は既存の content loader からサービス6件・相談18件・タグを取得する静的ページ。`components/services/ServiceLink.tsx` は確定デザインの `.ds-svc` に対応し、#126 の関連サービスでも利用できる。services 配下の layout は新設せず、ルートの Header / Footer を共用する。`.ds-ba`・`.ds-chips`・`.ds-steps`・`.ds-prices` は一覧では使わず #126 の担当範囲とする。
 
 相談の開閉だけを `ConsultList` のクライアント状態に持ち、760px 以下ではデータの `isPick` 5件を先頭に表示する。PC は常にデータ順の18件。案内先は相談→タグ→サービスの参照を利用し、リンクに `data-track` と `data-consult` を付ける。ページ固有の見出し・説明は `docs/design/canvas/Services.dc.html` に従う。依存追加なし。
+
+## セキュリティヘッダー（Issue #122）
+
+2026-12-25 の大野決定に従い、`next.config.ts` の `headers()` で全経路（404 を含む）に固定ヘッダーを付ける。proxy と nonce は使わず、静的生成・ISR を維持する。
+
+- CSP: `script-src 'self' 'unsafe-inline'; frame-ancestors 'self'`。スクリプトの外部ホストは許可しない。Vercel BotID は自サイト経由で配信するため `'self'` で満たす。
+- Next.js のインラインスクリプトを動かすため `'unsafe-inline'` を許す。XSS があった場合に CSP で防げる範囲は nonce 方式より狭い。利用者の HTML は表示せず、お知らせも生 HTML を通さない（#121）前提で受け入れた決定。M3 の GTM・GA4 追加時に方式と許可元を見直す。現時点では両者の外部スクリプトを許可しない。
+- HSTS: `max-age=31536000`（1年）。サブドメインへの強制は追加しない。
+- Referrer-Policy: `strict-origin-when-cross-origin`。
+- Permissions-Policy: `camera=(), microphone=(), geolocation=()`（サイトが使わない機能を無効化）。
+- X-Content-Type-Options: `nosniff`。
+
+合格シナリオ `tests/scenarios/issue-122/` はトップからリンクで到達できる全ページと404のヘッダー、およびブラウザでの許可外スクリプトの拒否を確認する。通常の `pnpm test` とは別に実行する。画面の追加・変更はない。
