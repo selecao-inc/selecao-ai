@@ -3,8 +3,8 @@ import type { Page } from "@playwright/test";
 
 test.use({ timezoneId: "UTC" });
 
-// デザインにあるページ送りの領域だけを除き、日付欠けの記事も検査対象に残す。
-const articleLinks = 'main a[href^="/news/"]:not(nav[aria-label="お知らせのページ送り"] a)';
+// ページ送りはnav配下として除外する。名前やURL形式によらず、日付欠けの記事も対象に残す。
+const articleLinks = 'main a[href^="/news/"]:not(main nav a)';
 
 async function newsLinks(page: Page) {
   await page.goto("/news");
