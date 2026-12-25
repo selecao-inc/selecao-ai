@@ -4,7 +4,7 @@
 
 `lib/contact/slack.ts` の `createSlackSink({ webhookUrl, fetch })` は `ContactSinks["slack"]` を返す。会社名・お名前・種別と #130 の `registration.url` だけを JSON で1回 POST する。本文・連絡先は送らない。特殊記法をエスケープし、メンション・書式・リンク展開を有効にしない。未設定・空文字の URL なら送らない。
 
-通信失敗・非2xxは秘密値や外部エラー原文を含まないエラーで reject し、ログ出力・再送は行わない。main の判断で timeout は `SLACK_TIMEOUT_MS` の1か所に5秒と定義し、abort する。Slack の応答待ちで受付の応答が遅れすぎないため。環境変数の名前・実ルートへの結線は #133。実送信は未確認で、検証は注入した fetch のモックだけを使う。
+通信失敗・非2xxは秘密値や外部エラー原文を含まないエラーで reject し、ログ出力・再送は行わない。main の判断で timeout は `SLACK_TIMEOUT_MS` の1か所に5秒と定義し、abort する。Slack の応答待ちで受付の応答が遅れすぎないため。環境変数から実ルートへの結線は末尾の #133 の節を参照。実送信は未確認で、検証は注入した fetch のモックだけを使う。
 
 ## 問い合わせ受付 API（Issue #42）
 
@@ -22,7 +22,7 @@ BotID Basic は `instrumentation-client.ts` で POST の保護を登録し、ル
 
 依存は足さず、合格シナリオ（#144）の入口どおり `fetch` を注入して呼ぶ。`lib/contact/notion.ts` の `createNotionSink({ token, dataSourceId, fetch?, now? })` が `ContactSinks["notion"]` を作る。Notion「案件・契約先」DB のデータソースへ `POST https://api.notion.com/v1/pages`（`Notion-Version: 2025-09-03`、親は `data_source_id`）で1行だけ作り、応答の `url` を `{ url }` として返す。項目は Issue #130 のコメントの表どおり。名称は「【Web】会社名」、会社名が空なら「【Web】お名前」（2026-12-25 の大野決定）。プラットフォーム＝Webサイト、ステータス＝問い合わせ、問い合わせ日は送信時刻を `+09:00` で書く。流入元は UTM と参照元を `キー: 値` の行で1つのテキストにまとめる。
 
-入力は rich_text の `text.content` にだけ入れ、Notion の書式として解釈させない（2000文字ごとに分割し、サロゲートペアの途中では切らない）。空の任意項目は送らない。相談サービス・きっかけはフォームの選択肢と照合し、一致しなければ送らずに失敗する（Notion に新しい選択肢を作らないため）。トークンかデータソース ID が空なら通信しない。10秒で打ち切り、HTTP 失敗・通信失敗・`url` のない応答はすべて固定文言の Error にして再送しない。ログは出さない。環境変数の名前と `app/api/contact/route.ts` への結線は #133 の範囲で、この時点の実ルートは `unavailableSinks` のまま。実際の Notion への通信は未確認（モックのみ）。受付はメール254文字・Webサイト2048文字まで通すが、Notion の上限はメール200文字・URL 2000文字。超えた値は該当の項目に入れず、備考の末尾に空行を挟んで「メール: 値」「Webサイト: 値」の行で残し、登録は失敗させない（Issue #42 の大野決定・4回目）。流入元の行書式は Issue #42 の大野決定・3回目で承認済み（3回目の上限の変更は4回目で延期）。
+入力は rich_text の `text.content` にだけ入れ、Notion の書式として解釈させない（2000文字ごとに分割し、サロゲートペアの途中では切らない）。空の任意項目は送らない。相談サービス・きっかけはフォームの選択肢と照合し、一致しなければ送らずに失敗する（Notion に新しい選択肢を作らないため）。トークンかデータソース ID が空なら通信しない。10秒で打ち切り、HTTP 失敗・通信失敗・`url` のない応答はすべて固定文言の Error にして再送しない。ログは出さない。環境変数から実ルートへの結線は末尾の #133 の節を参照。実際の Notion への通信は未確認（モックのみ）。受付はメール254文字・Webサイト2048文字まで通すが、Notion の上限はメール200文字・URL 2000文字。超えた値は該当の項目に入れず、備考の末尾に空行を挟んで「メール: 値」「Webサイト: 値」の行で残し、登録は失敗させない（Issue #42 の大野決定・4回目）。流入元の行書式は Issue #42 の大野決定・3回目で承認済み（3回目の上限の変更は4回目で延期）。
 
 ## 自動返信メール（Issue #132）
 
@@ -30,7 +30,7 @@ BotID Basic は `instrumentation-client.ts` で POST の保護を登録し、ル
 
 `createGmailSendMail({ user, pass })` は Gmail SMTP（`smtp.gmail.com:465`、接続時から TLS、証明書検証あり、接続・挨拶・無通信・DNS の待ちをそれぞれ10秒で打ち切る）の送信手段を作る。認証は `yusuke.ohno@selecao.ai` とこのサイト専用のアプリパスワード、From は別名を使う。user・pass のどちらかが未設定・空文字なら送信手段を作らず、sink は何も送らずに終わる。nodemailer のログは無効にし、送信失敗は原文を含まない一定のエラーで reject する。自動再送・宛先ごとの送信回数の制限はしない（制限は M2 では作らない。2026-12-25 大野決定）。
 
-環境変数の名前・実ルートへの結線は #133。実送信は未確認で、検証は注入した `sendMail` と nodemailer のモックだけを使う。
+環境変数から実ルートへの結線は末尾の #133 の節を参照。実送信は未確認で、検証は注入した `sendMail` と nodemailer のモックだけを使う。
 
 M1 の基盤と M2 のデザインの基盤・トップページの構成。根拠は [AGENTS.md](../AGENTS.md)、[package.json](../package.json)、[Next.js 設定](../next.config.ts)、[infra](../infra/README.md)、[CI](../.github/workflows/ci.yml)。外部サービスの実設定をこの文書作成時に再確認したものではない。
 
@@ -166,10 +166,12 @@ README は設計書・マイルストーンの管理先として Notion を挙�
 
 合格シナリオ `tests/scenarios/issue-122/` はトップからリンクで到達できる全ページと404のヘッダー、およびブラウザでの許可外スクリプトの拒否を確認する。通常の `pnpm test` とは別に実行する。画面の追加・変更はない。
 
-## #133 の着手時点の不足（2026-12-25、Codex）
+## #133 の環境配布と実ルート（2026-12-25）
 
-確認したベースは `fd80336580c8aba3bafeb343a6dcd1a4329052bc`（#147 / PR #197 マージ済み）。`app/api/contact/route.ts` は `unavailableSinks` を渡しており、#130〜#132 の実サービスの作成関数に環境変数を渡す結線は未実装。環境変数を投入するだけでは本番の受付は成功しない。担当への指示に従って実装を停止し、main に結線の担当・対象範囲を返す。実ルート・infra・合格シナリオはこの調査では変更していない。
+`app/api/contact/route.ts` は既存の `createNotionSink`・`createSlackSink`・`createGmailSendMail` / `createMailSink` を使い、リクエストごとに環境変数から送り先を作る。`CONTACT_SEND_ENABLED` が文字列 `true` のときだけ組み立て、Preview では組み立てない。handler の入力検証・BotID・送信無効503の判定は維持する。
 
-#121 の worktree `issue-121-news-fetch` の `lib/news/index.ts` は `process.env.NOTION_TOKEN` を読む。`lib/news/notion.ts` の `NEWS_DATA_SOURCE_ID` は定数で、追加のお知らせ用環境変数は参照しない。これは未マージの作業コピーの確認であり、マージ前に再確認する。
+Notion は `NOTION_TOKEN` と `CONTACT_NOTION_DATA_SOURCE_ID` を使う。片方でも未設定・空文字なら登録せず503となり後続通知も行わない。Slack は `SLACK_WEBHOOK_URL` が未設定なら送らない。SMTP は `SMTP_USER`・`SMTP_APP_PASSWORD` の片方でも未設定なら送信手段を作らない。Slack・メールの鍵不足は該当通知を送らず、Notion 登録成功の200は維持する（#42 の成功定義と既存 sink の契約）。`CONTACT_TO` は採用しない。自動返信先は投稿者、From は mail.ts の定数を使う。
 
-大野の決定では production 専用キーは `NOTION_TOKEN`・`CONTACT_NOTION_DATA_SOURCE_ID`・`SLACK_WEBHOOK_URL`・`SMTP_USER`・`SMTP_APP_PASSWORD`・`CONTACT_SEND_ENABLED`。Preview にこれらがあれば値によらず `data.sops_file.secrets` の postcondition で拒否する実装が必要。`CONTACT_TO` は廃止、`CONTACT_FROM` はコードの定数を使う。現状の postcondition は構造・型の検査だけであり、この6キーの拒否は未実装。過去の #40 の旧契約の記録は現在の採用キーの指定ではない。
+Terraform は上記5キーと `CONTACT_SEND_ENABLED` の計6キーが preview マップにあれば、値が false や空文字でも `data.sops_file.secrets` の postcondition で拒否する。production マップから既存の単一 target resource へ配る。フラグも SOPS の production マップに置き、実値は大野が投入する。SOPS の実ファイルは AI が変更・復号しない。
+
+#121 の作業コピーではお知らせ取得層も `NOTION_TOKEN` を参照し、`NEWS_DATA_SOURCE_ID` は定数なので追加のお知らせ用キーは不要（未マージのコピーの確認のためマージ時に再確認）。Firewall の回数制限は費用のため今回は対象外（Issue #133 の大野の3回目の決定）。実 HCP plan/apply・本番送信の検証はモック検証とは別で、人が行う。

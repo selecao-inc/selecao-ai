@@ -468,7 +468,7 @@ Vercel の Domains 画面で両ドメインが「Valid Configuration」になり
 
 対象は `infra/main.tf` の `vercel_project_environment_variable.secret`。SOPS の production / preview マップをそれぞれ単一 target に設定する。同名キーも環境ごとに別値とし、共有 fallback・development はない。省略環境と空マップは0件、未知環境・不正構造は拒否する。CI 予約キーはトップレベルのまま GitHub 専用。形式と #40 の期待 plan・旧 state の移行判断は [infra/README](../infra/README.md#40-の移行と担当範囲) を参照。HCP 自体の認証変数の更新とは区別する。
 
-#40 は仕組みだけを追加し、実キー・値は追加しない（2026-12-24 大野決定）。CONTACT_TO の旧契約とダミー検査は維持。採用キー名・用途別配布・CONTACT_TO 廃止要否は #133 で人が決める。旧契約では SMTP_USER / SMTP_APP_PASSWORD / CONTACT_FROM / CONTACT_TO は production 専用、Preview は送信無効、CONTACT_SEND_ENABLED は後続 API が文字列 true の場合だけ有効とし未設定は無効。
+#40 は仕組みだけを追加し、実キー・値は追加しない（2026-12-24 大野決定）。CONTACT_TO の旧契約とダミー検査は維持。現在の採用キーと CONTACT_TO 廃止は末尾の #133 の手順を参照。旧契約では SMTP_USER / SMTP_APP_PASSWORD / CONTACT_FROM / CONTACT_TO は production 専用、Preview は送信無効、CONTACT_SEND_ENABLED は後続 API が文字列 true の場合だけ有効とし未設定は無効。
 
 ### #40 の既存 NOTION_TOKEN の移行（人が1回行う）
 
@@ -556,28 +556,18 @@ DNS の設定値・メール用の保護対象は [DNS（お名前.com）](#dns�
 
 各 PR で `pnpm install --frozen-lockfile` / lint / typecheck / test / build の pass/fail を記録し、main の最新状態で必須 `ci` が成功してから人間がマージを判断し、[マージの区分](factory/verification.md#マージの区分2026-12-04大野決定issue-96)に従ってマージする。依存・構成を変える PR では関連 docs も更新する。不明な互換性は「要確認」として残し、根拠なしに承認しない。
 
-## #133 の再開・人の作業（2026-12-25、Codex）
+## #133 の配布と鍵の入れ替え（2026-12-25）
 
-現時点は調査で停止中。環境配布の実装、Terraform モックテストと #133 の合格、実際の HCP plan/apply・送信は未確認。main が route 結線の担当・範囲と Firewall 方式を確定してから、同じ Issue / PR で再開する。秘密の値の参照・復号・変更は行っていない。
+環境配布と route の結線はコードとモックで検証する。実際の HCP plan/apply・本番の外部通信は人が別に確認し、確認前は本番運用完了としない。秘密値の取得・復号・変更は大野が行う。
 
-### Firewall の判断案（未採用・設定しない）
+1. 既存の SOPS 編集手順で production マップに `NOTION_TOKEN`・`CONTACT_NOTION_DATA_SOURCE_ID`・`SLACK_WEBHOOK_URL`・`SMTP_USER`・`SMTP_APP_PASSWORD` の文字列値を投入する。送信の有効化を承認した時点で同じ production マップに `CONTACT_SEND_ENABLED` を文字列 `true` で置く。それまでは未設定とする。Preview に6キーを置かない。値によらず postcondition が拒否する。旧 `CONTACT_TO` があれば削除し、`CONTACT_FROM` は追加しない。CI 予約キーはトップレベルに維持する。値はチャット・ログに出さない。
+2. 鍵の入れ替えでは依存サービスで新しい鍵を準備し、同じ production キーの値を SOPS エディタ内だけで置換する。旧鍵の失効タイミングはサービスの切り替えと調整する。暗号化ファイルの PR と CODEOWNERS の Approve を経る。
+3. 大野が対象 SHA の HCP plan で6キーの target が production だけであること、Preview への配布がないこと、無関係な resource の削除・置換がないことを確認する。コードのモック検証は実 plan の代わりにしない。
+4. マージ後、大野が HCP の Confirm & apply を行う。手元では apply しない。apply 完了後、新しいデプロイに反映し、Preview 送信無効と承認した本番の実通信を確認する。Notion 未設定は503、Slack・SMTP未設定はその通知を送らず登録成功は200のまま、フラグ無効時は503になる。
+5. 鍵の入れ替えでは新しいデプロイの確認後に旧鍵を失効し、旧デプロイの扱いも確認する。SHA・HCP run・デプロイ・確認結果だけを記録し、秘密値は残さない。
 
-推奨案は production のホスト `selecao.ai`、完全一致パス `/api/contact`、メソッド POST に限定し、送信元 IP ごと・固定60秒で5件まで、超過は429で拒否する方式。対象を他の画面や GET に広げない。共有 IP の利用者を巻き込む可能性があるため、5件という閾値と観測期間は人が判断する。まず Log で観測し、回数制限を有効にするタイミングも人が承認する。回数はリージョン単位なので全リージョン合計の厳密な上限ではない。
+Firewall の回数制限は費用のため今回は設定しない（#133 の大野の3回目の決定）。固定 provider v5.24.1 は `vercel_firewall_config` の `rate_limit` に対応し、公式料金表は $0.50 / 1,000,000 Allowed Requests。将来の採用時にプラン・料金・既存ルールを再確認し、承認前に設定しない。
 
-管理は Terraform を推奨するが、固定 provider 5.24.1 での対応、現在のルール、契約プランと費用を確認してから採用する。既存設定を import してすべての維持対象ルールをコードに含める必要があり、確認前に新しい Firewall resource や apply を行わない。リリース優先なら人が承認した Dashboard 設定を暫定採用する選択肢もあるが、その場合は Terraform 管理への移行担当・時期を記録する。
-
-公式資料（方式と制約の確認元。数値5件は本 Issue 向けの提案）：
-
-https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting
-
-https://vercel.com/docs/vercel-firewall/firewall-api
+https://raw.githubusercontent.com/vercel/terraform-provider-vercel/v5.24.1/docs/resources/firewall_config.md
 
 https://vercel.com/docs/vercel-firewall/vercel-waf/usage-and-pricing
-
-### 配布実装と結線の確認後に大野が行うこと
-
-1. 既存の SOPS 編集手順で production マップに承認済み6キーの文字列値を投入する。`CONTACT_SEND_ENABLED` は有効化を承認した時点で文字列 `true` にする。それまでは未設定とする。Preview に6キーを置かず、旧 `CONTACT_TO` があれば削除する。`CONTACT_FROM` は追加しない。CI 予約キーはトップレベルに維持する。値はチャット・ログに出さない。
-2. 鍵の入れ替えは、依存サービスで新しい鍵を準備し、同じ production キーの値を SOPS エディタ内だけで置換する。旧鍵の失効タイミングはサービスの切り替えと調整する。暗号化ファイルの PR と CODEOWNERS の Approve を経る。
-3. 大野が対象 SHA の HCP plan で6キーの target が production だけであること、Preview への配布がないこと、無関係な resource の削除・置換がないことを確認する。コードのモック検証は実 plan の代わりにしない。
-4. マージ後、大野が HCP の Confirm & apply を行う。手元では apply しない。apply 完了後、新しいデプロイに反映し、Preview 送信無効と承認した本番の実通信を確認する。未結線のまま送信を有効化しない。
-5. 鍵の入れ替えでは新しいデプロイの確認後に旧鍵を失効し、旧デプロイの扱いも確認する。SHA・HCP run・デプロイ・確認結果だけを記録し、秘密値は残さない。
