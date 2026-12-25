@@ -45,5 +45,5 @@ export const submission = {
   topic: "その他", message: "検査用本文132\nhttps://example.invalid/input132",
   utmSource: "source132", utmMedium: "medium132", utmCampaign: "campaign132",
   utmTerm: "term132", utmContent: "content132", referrer: "https://example.invalid/referrer132",
-  privacyConsent: true as const, honeypot: "",
+  privacyConsent: true as const, honeypot: "" as const,
 };
