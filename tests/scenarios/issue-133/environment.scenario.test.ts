@@ -72,7 +72,7 @@ test("production にない本番専用キーを Preview だけに置いても pl
   expect(acceptsProductionPlacement()).toBe(true);
 });
 
-test.each(["false", ""])("送信の有効化フラグは Preview では値によらず置けない: %j", (value) => {
+test.each(["true", "false", ""])("送信の有効化フラグは Preview では値によらず置けない: %j", (value) => {
   // 「true のときだけ拒否」する実装を検出する。Preview での送信無効は、このフラグを配らないことで保つ。
   expect(rejects({ ...CI_RESERVED, production, preview: { CONTACT_SEND_ENABLED: value } })).toBe(true);
   expect(acceptsProductionPlacement()).toBe(true);

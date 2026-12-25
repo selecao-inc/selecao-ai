@@ -21,7 +21,7 @@
 | 合格条件（#147 の対象） | シナリオ |
 |---|---|
 | Preview に本番専用のキーが配られない | 6つのキーそれぞれを preview に置くと拒否（6件）。production にない状態で preview だけに置いても拒否（1件）。どちらも production への正しい配置は受け付け、production だけに配られることを照合 |
-| 送信の有効化フラグが Preview で無効 | `CONTACT_SEND_ENABLED` を preview に置くと拒否（値 `true` は上の6件、`false`・空文字は別の2件）。production への配置は受け付ける |
+| 送信の有効化フラグが Preview で無効 | `CONTACT_SEND_ENABLED` を preview に置くと、値が `true`・`false`・空文字のどれでも拒否（3件）。production への配置は受け付ける |
 
 ## 機械検査にしない項目
 
