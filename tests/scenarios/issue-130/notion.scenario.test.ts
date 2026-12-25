@@ -8,6 +8,7 @@ import type { ContactSinks } from "../../../lib/contact/sinks";
 // 入口案: 実通信の代わりに fetch と時計を注入。#42 の登録結果の型を維持する。
 type Options = { token: string; dataSourceId: string; fetch: typeof fetch; now: () => Date };
 type Factory = (options: Options) => ContactSinks["notion"];
+let globalFetch: ReturnType<typeof vi.fn> | undefined;
 async function setup(token = "scenario-token-only", dataSourceId = "scenario-data-source") {
   const path = join(import.meta.dirname, "../../../lib/contact/notion.ts");
   expect(existsSync(path), "Notion 登録の実装が存在する").toBe(true);
@@ -15,11 +16,21 @@ async function setup(token = "scenario-token-only", dataSourceId = "scenario-dat
   expect(typeof entry.createNotionSink, "createNotionSink を公開する").toBe("function");
   const transport = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ object: "page", id: "scenario-page", url: "https://www.notion.so/scenario-page" }));
   // 注入を使わずに本物のネットワークへ出る実装は失敗させる。
-  vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("実通信禁止")));
+  globalFetch = vi.fn().mockRejectedValue(new Error("実通信禁止"));
+  vi.stubGlobal("fetch", globalFetch);
   const send = (entry.createNotionSink as Factory)({ token, dataSourceId, fetch: transport, now: () => new Date("2026-12-24T16:02:03Z") });
   return { send, transport };
 }
-afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+afterEach(() => {
+  try {
+    // reject するだけでは、鍵なしで送信を試みる実装や二重送信を見逃す。
+    if (globalFetch) expect(globalFetch).not.toHaveBeenCalled();
+  } finally {
+    globalFetch = undefined;
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  }
+});
 const input: ContactSubmission = {
   name: "検査担当", email: "scenario@example.invalid", company: "検査会社",
   message: '**装飾ではない**\n<script>検査</script>', privacyConsent: true,
