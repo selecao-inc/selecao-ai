@@ -75,6 +75,25 @@ test("content-length を付けない本文（ストリーム）でも、32 KiB �
   expect(sinkCalls()).toBe(0);
 });
 
+test("本文を 32 KiB で打ち切り、終わりまで読まずに 413 を返す", async () => {
+  // 上限を超えた後も閉じないストリーム。全量を読んでから大きさを調べる実装は応答できない。
+  const chunk = new TextEncoder().encode(" ".repeat(4096));
+  let sent = 0;
+  const body = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      if (sent > LIMIT * 4) return new Promise<void>(() => {});
+      controller.enqueue(chunk);
+      sent += chunk.length;
+    },
+  });
+  const { handler, sinkCalls } = await setup();
+  const timeout = new Promise<"timeout">((resolve) => setTimeout(() => resolve("timeout"), 2_000));
+  const result = await Promise.race([handler(request({ body })), timeout]);
+  expect(result, "本文の終わりを待たずに応答する").not.toBe("timeout");
+  expect((result as Response).status).toBe(413);
+  expect(sinkCalls()).toBe(0);
+});
+
 test("content-length が実際より小さく申告されていても、実際の本文で 413 にする", async () => {
   const { handler, sinkCalls } = await setup();
   const response = await handler(request({ body: padded(validInput(), LIMIT * 2), headers: { "content-length": "100" } }));
