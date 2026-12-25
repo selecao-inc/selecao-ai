@@ -16,7 +16,7 @@ BotID Basic は `instrumentation-client.ts` で POST の保護を登録し、ル
 
 差し替え口は `lib/contact/sinks.ts` の `ContactSinks`。`notion(submission)` は `{ url: string }` を返し、完了後に `slack(submission, registration)` と `mail(submission)` を各1回実行する。後続の失敗は成功応答を変えず、再送しない。ログはサーバーで発行する request ID・結果分類・所要時間だけ。フォーム値・外部エラー原文・秘密値を保存/ログ出力しない。
 
-実ルートの送り先は未接続で必ず失敗する `unavailableSinks`。架空の登録成功を返さない。`createMockContactSinks()` はテスト専用で、実ルートから使用しない。実APIの実装・結線は #130〜#133 の範囲。build とテストに実際の認証情報・外部送信は不要。画面は #129 が担当するため、この PR に画面・スクリーンショットはない。
+実ルートは有効時に既存の実サービスの送り先を組み立て、送信無効・Preview のときだけ `unavailableSinks` を使う（詳細は #133 の節）。架空の登録成功を返さない。`createMockContactSinks()` はテスト専用で、実ルートから使用しない。実APIは #130〜#132、結線は #133 で実装。build とテストに実際の認証情報・外部送信は不要。画面は #129 が担当するため、この PR に画面・スクリーンショットはない。
 
 ## 問い合わせの Notion 登録（Issue #130）
 
@@ -60,7 +60,7 @@ HCP の VCS 連携は [infra/README.md のセットアップ記録](../infra/REA
 | Vercel | Next.js のビルド・配信、Git 連携。本番ブランチは `main`、`www` は apex へ 308 転送 | `infra/main.tf` |
 | お名前.com | `selecao.ai` の DNS を手作業で管理。Web 用と既存メール用のレコードを保持 | `RUNBOOK.md` の DNS 節（Terraform 管理外） |
 
-HCP の認証用環境変数と、サイトへ渡す環境変数は別物。HCP の認証・復号鍵は Sensitive 変数、サイト用の値は `infra/secrets.enc.yaml` に暗号化して保存する。Terraform が復号し、同じ値を Vercel の `production` / `preview` に設定する（`development` は対象外）。キー名は公開可能な前提。復号後の値は state に含まれるため、state の閲覧権限も制限する。
+HCP の認証用環境変数と、サイトへ渡す環境変数は別物。HCP の認証・復号鍵は Sensitive 変数、サイト用の値は `infra/secrets.enc.yaml` に暗号化して保存する。Terraform が復号し、環境ごとの値を Vercel の対応する単一 target（`production` / `preview`）に設定する（`development` は対象外）。キー名は公開可能な前提。復号後の値は state に含まれるため、state の閲覧権限も制限する。
 
 ## アプリと技術選定
 

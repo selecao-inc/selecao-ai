@@ -1,10 +1,13 @@
 // @vitest-environment node
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-const { checkBot, sendMail } = vi.hoisted(() => ({ checkBot: vi.fn(), sendMail: vi.fn() }));
+const { checkBot, sendMail, createTransport } = vi.hoisted(() => {
+  const sendMail = vi.fn();
+  return { checkBot: vi.fn(), sendMail, createTransport: vi.fn(() => ({ sendMail })) };
+});
 vi.mock("botid/server", () => ({ checkBotId: checkBot }));
 vi.mock("botid/client/core", () => ({ initBotId: vi.fn() }));
-vi.mock("nodemailer", () => ({ default: { createTransport: () => ({ sendMail }) } }));
+vi.mock("nodemailer", () => ({ default: { createTransport } }));
 import { POST } from "../app/api/contact/route";
 
 const input = { name: "テスト", email: "fixture@example.invalid", message: "本文", privacyConsent: true };
@@ -43,12 +46,14 @@ test.each([undefined, "", "false", "TRUE", " true "])("フラグ %s では外部
   expect((await POST(request())).status).toBe(503);
   expect(transport).not.toHaveBeenCalled();
   expect(sendMail).not.toHaveBeenCalled();
+  expect(createTransport).not.toHaveBeenCalled();
 });
 test("Preview はフラグが true でも送らない", async () => {
   vi.stubEnv("VERCEL_ENV", "preview");
   expect((await POST(request())).status).toBe(503);
   expect(transport).not.toHaveBeenCalled();
   expect(sendMail).not.toHaveBeenCalled();
+  expect(createTransport).not.toHaveBeenCalled();
 });
 test.each(["NOTION_TOKEN", "CONTACT_NOTION_DATA_SOURCE_ID"])("%s がなければ登録も後続も送らない", async key => {
   vi.stubEnv(key, "");
