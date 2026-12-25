@@ -106,3 +106,17 @@ README は設計書・マイルストーンの管理先として Notion を挙�
 `pnpm build` は最初に `scripts/validate-content.mts` を実行する。ページ未実装でも全 JSON を取得関数と同じ検証に通し、不正なら Next.js のビルド前に終了する。通常テストに加え `pnpm exec vitest run --config tests/scenarios/vitest.config.mts tests/scenarios/issue-120 --reporter=default` で合格シナリオを実行する。
 
 2026-12-25 大野決定: 各相談の `isPick: boolean` でスマホ先頭5件を指定する。キャンバスの c01・c03・c06・c07・c12 が true、それ以外は false。将来選び直す際も5件にする。表示の開閉は #125 が担当する。サービス6件・タグ8種・相談18件、beforeAfter各3項目・流れ4件はスキーマで件数を検証する。件数を変えるときは仕様とスキーマを一緒に更新する。
+
+## FAQ・会社概要・プライバシー・404（Issue #127）
+
+`app/faq/page.tsx` は `getFaq()`、`app/company/page.tsx` は `getCompany()` の検証済みデータを表示する。会社概要は許可された7項目だけを列挙し、データの注記を添える。共通の PageHeader・CtaBand・Button を再利用し、共通部品は変更しない。
+
+`app/privacy/page.tsx` は `docs/design/canvas/Privacy.dc.html` の10章を転記する。リンクは実際の問い合わせ URL に置き換える。外部サービスや解析の追加処理は行わない。`app/not-found.tsx` は存在しない URL の案内と6つの導線を表示する。スマホの主要ページリンクは2列とする。
+
+2026-12-25 大野決定（Issue #127・PR #180 コメント）: FAQ 7件と現行の privacy 原稿を先に公開する。制定日はマージ日の JST 日付を入れ、そのコミットもレビューと CI を通す（現在の予定日は2026年12月25日。日付をまたぐ場合は更新して再検証する）。専門家確認は #129 の問い合わせフォーム公開前の条件とし、控えの第3・4・6章の Cookie 同意・GA/GTM と実際の機能の整合もそのときに確認する。解析機能は M3 の対象で、この PR では追加しない。専門家確認を済ませたという記録はない。
+
+### サービス一覧（Issue #125）
+
+`/services` は既存の content loader からサービス6件・相談18件・タグを取得する静的ページ。`components/services/ServiceLink.tsx` は確定デザインの `.ds-svc` に対応し、#126 の関連サービスでも利用できる。services 配下の layout は新設せず、ルートの Header / Footer を共用する。`.ds-ba`・`.ds-chips`・`.ds-steps`・`.ds-prices` は一覧では使わず #126 の担当範囲とする。
+
+相談の開閉だけを `ConsultList` のクライアント状態に持ち、760px 以下ではデータの `isPick` 5件を先頭に表示する。PC は常にデータ順の18件。案内先は相談→タグ→サービスの参照を利用し、リンクに `data-track` と `data-consult` を付ける。ページ固有の見出し・説明は `docs/design/canvas/Services.dc.html` に従う。依存追加なし。
