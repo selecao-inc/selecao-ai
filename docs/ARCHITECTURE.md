@@ -18,6 +18,20 @@ BotID Basic は `instrumentation-client.ts` で POST の保護を登録し、ル
 
 実ルートの送り先は未接続で必ず失敗する `unavailableSinks`。架空の登録成功を返さない。`createMockContactSinks()` はテスト専用で、実ルートから使用しない。実APIの実装・結線は #130〜#133 の範囲。build とテストに実際の認証情報・外部送信は不要。画面は #129 が担当するため、この PR に画面・スクリーンショットはない。
 
+## 問い合わせの Notion 登録（Issue #130）
+
+依存は足さず、合格シナリオ（#144）の入口どおり `fetch` を注入して呼ぶ。`lib/contact/notion.ts` の `createNotionSink({ token, dataSourceId, fetch?, now? })` が `ContactSinks["notion"]` を作る。Notion「案件・契約先」DB のデータソースへ `POST https://api.notion.com/v1/pages`（`Notion-Version: 2025-09-03`、親は `data_source_id`）で1行だけ作り、応答の `url` を `{ url }` として返す。項目は Issue #130 のコメントの表どおり。名称は「【Web】会社名」、会社名が空なら「【Web】お名前」（2026-12-25 の大野決定）。プラットフォーム＝Webサイト、ステータス＝問い合わせ、問い合わせ日は送信時刻を `+09:00` で書く。流入元は UTM と参照元を `キー: 値` の行で1つのテキストにまとめる。
+
+入力は rich_text の `text.content` にだけ入れ、Notion の書式として解釈させない（2000文字ごとに分割し、サロゲートペアの途中では切らない）。空の任意項目は送らない。相談サービス・きっかけはフォームの選択肢と照合し、一致しなければ送らずに失敗する（Notion に新しい選択肢を作らないため）。トークンかデータソース ID が空なら通信しない。10秒で打ち切り、HTTP 失敗・通信失敗・`url` のない応答はすべて固定文言の Error にして再送しない。ログは出さない。環境変数の名前と `app/api/contact/route.ts` への結線は #133 の範囲で、この時点の実ルートは `unavailableSinks` のまま。実際の Notion への通信は未確認（モックのみ）。受付はメール254文字・Webサイト2048文字まで通すが、Notion の上限はメール200文字・URL 2000文字。超えた値は該当の項目に入れず、備考の末尾に空行を挟んで「メール: 値」「Webサイト: 値」の行で残し、登録は失敗させない（Issue #42 の大野決定・4回目）。流入元の行書式は Issue #42 の大野決定・3回目で承認済み（3回目の上限の変更は4回目で延期）。
+
+## 自動返信メール（Issue #132）
+
+`lib/contact/mail.ts` の `createMailSink({ sendMail })` は `ContactSinks["mail"]` を返し、入力されたメールアドレスだけに固定文の受付メールを1回送る。件名・本文は PRD「自動返信メール」の固定文の末尾に送信専用の案内を加えたもの（2026-12-22 大野決定、2026-12-25 訂正）。送信者が書いた内容（お名前を含む）は載せず、HTML 版は付けない。From は `株式会社セレソン <no-reply@selecao.ai>`、Reply-To は `info@selecao.ai`。
+
+`createGmailSendMail({ user, pass })` は Gmail SMTP（`smtp.gmail.com:465`、接続時から TLS、証明書検証あり、接続・挨拶・無通信・DNS の待ちをそれぞれ10秒で打ち切る）の送信手段を作る。認証は `yusuke.ohno@selecao.ai` とこのサイト専用のアプリパスワード、From は別名を使う。user・pass のどちらかが未設定・空文字なら送信手段を作らず、sink は何も送らずに終わる。nodemailer のログは無効にし、送信失敗は原文を含まない一定のエラーで reject する。自動再送・宛先ごとの送信回数の制限はしない（制限は M2 では作らない。2026-12-25 大野決定）。
+
+環境変数の名前・実ルートへの結線は #133。実送信は未確認で、検証は注入した `sendMail` と nodemailer のモックだけを使う。
+
 M1 の基盤と M2 のデザインの基盤・トップページの構成。根拠は [AGENTS.md](../AGENTS.md)、[package.json](../package.json)、[Next.js 設定](../next.config.ts)、[infra](../infra/README.md)、[CI](../.github/workflows/ci.yml)。外部サービスの実設定をこの文書作成時に再確認したものではない。
 
 ## 構成図
