@@ -4,6 +4,13 @@ import type { Page, Response } from "@playwright/test";
 // 2026-12-25 大野決定（Issue #122・#137）: nonce は使わず、next.config.ts の headers() で
 // 全ページに固定のヘッダーを付ける。script-src は 'self' と Vercel BotID の読み込み元だけで、
 // Next.js のインラインスクリプトは 'unsafe-inline' で許す。
+// 同日の2回目の決定（Issue #122・#137、PR #182）で、合否に使う値を次のとおり確定した。
+// 1 全ページ = "/" からリンクでたどれるページすべてと 404（上限40ページ）
+// 2 HSTS の max-age は1年以上（includeSubDomains は求めない）
+// 3 Referrer-Policy は no-referrer・same-origin・strict-origin・strict-origin-when-cross-origin のいずれか
+// 4 frame-ancestors は 'none' か 'self' だけ
+// 5 Permissions-Policy は付いていることだけを求め、値は固定しない
+// 6 BotID は外部ホストを許さず 'self' で満たす
 
 // 未知のパスは 404 ページとして全ページに含める（ヘッダーは応答の状態によらず付ける）。
 const missingPath = "/scenario-missing-122-5b1f0c7e";
@@ -62,8 +69,8 @@ test("全ページの応答に HSTS・frame-ancestors・Referrer-Policy・Permis
     expect(maxAge, `${path} HSTS`).toBeGreaterThanOrEqual(31_536_000);
     expect(headers["x-content-type-options"], `${path} X-Content-Type-Options`).toBe("nosniff");
     expect(["no-referrer", "same-origin", "strict-origin", "strict-origin-when-cross-origin"], `${path} Referrer-Policy`).toContain(headers["referrer-policy"]);
-    // 機能ごとの値は未決のため固定しない。空でない「機能=許可リスト」の形だけを求める。
-    expect(headers["permissions-policy"] ?? "", `${path} Permissions-Policy`).toMatch(/^\s*[a-z-]+=\([^)]*\)(\s*,\s*[a-z-]+=\([^)]*\))*\s*$/);
+    // 決定5: ヘッダーが付いていることだけを求め、値は固定しない。
+    expect(headers["permissions-policy"]?.trim() ?? "", `${path} Permissions-Policy`).not.toBe("");
     // 他サイトの枠内に表示させない。許すのは自サイトだけ。
     const frameAncestors = policies(response).map((policy) => policy.get("frame-ancestors")).filter((values) => values !== undefined);
     expect(frameAncestors.length, `${path} frame-ancestors`).toBeGreaterThan(0);
