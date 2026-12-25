@@ -39,7 +39,15 @@ afterAll(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
-const data = { "data.sops_file.secrets": { data: { SAMPLE: "dummy-only" } } };
+// #40 の入力契約（環境別 map）。data は SOPS 1.4.1 と同じドット区切り、raw は同じ構造の本文。
+// 環境の分離そのものは tests/scenarios/issue-40 が検査するので、ここでは target や resource ID の形式に頼らない。
+const data = {
+  "data.sops_file.secrets": {
+    data: { "production.SAMPLE": "dummy-only" },
+    raw: JSON.stringify({ production: { SAMPLE: "dummy-only" }, preview: {} }),
+  },
+};
+const secrets = "vercel_project_environment_variable.secret";
 function reportFixture(name: string, code: string) {
   const dir = join(root, name);
   mkdirSync(join(dir, "tests/scenarios/issue-99999"), { recursive: true });
@@ -61,9 +69,12 @@ describe("実 Terraform と Vitest report", () => {
     expect(readFileSync(join(prepared.root, "versions.tf"), "utf8")).not.toContain("cloud {");
     const result = reportFixture("pass", `test('probe', () => {
       expect(evaluateTerraform({ data: ${JSON.stringify(data)}, conditions: [
-        'data.sops_file.secrets.data["SAMPLE"] == "dummy-only"',
+        'data.sops_file.secrets.data["production.SAMPLE"] == "dummy-only"',
         'issensitive(data.sops_file.secrets.data)',
-        'issensitive(vercel_project_environment_variable.secret["SAMPLE"].value)'
+        'issensitive(data.sops_file.secrets.raw)',
+        'length(${secrets}) == 1',
+        'one([for item in ${secrets} : item.value]) == "dummy-only"',
+        'issensitive(one([for item in ${secrets} : item.value]))'
       ] })).toBe(true);
     });`);
     expect(result.report.tests.map((t) => t.status)).toEqual(["passed"]);
