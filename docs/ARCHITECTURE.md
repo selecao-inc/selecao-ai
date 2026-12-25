@@ -165,3 +165,11 @@ README は設計書・マイルストーンの管理先として Notion を挙�
 - X-Content-Type-Options: `nosniff`。
 
 合格シナリオ `tests/scenarios/issue-122/` はトップからリンクで到達できる全ページと404のヘッダー、およびブラウザでの許可外スクリプトの拒否を確認する。通常の `pnpm test` とは別に実行する。画面の追加・変更はない。
+
+## #133 の着手時点の不足（2026-12-25、Codex）
+
+確認したベースは `fd80336580c8aba3bafeb343a6dcd1a4329052bc`（#147 / PR #197 マージ済み）。`app/api/contact/route.ts` は `unavailableSinks` を渡しており、#130〜#132 の実サービスの作成関数に環境変数を渡す結線は未実装。環境変数を投入するだけでは本番の受付は成功しない。担当への指示に従って実装を停止し、main に結線の担当・対象範囲を返す。実ルート・infra・合格シナリオはこの調査では変更していない。
+
+#121 の worktree `issue-121-news-fetch` の `lib/news/index.ts` は `process.env.NOTION_TOKEN` を読む。`lib/news/notion.ts` の `NEWS_DATA_SOURCE_ID` は定数で、追加のお知らせ用環境変数は参照しない。これは未マージの作業コピーの確認であり、マージ前に再確認する。
+
+大野の決定では production 専用キーは `NOTION_TOKEN`・`CONTACT_NOTION_DATA_SOURCE_ID`・`SLACK_WEBHOOK_URL`・`SMTP_USER`・`SMTP_APP_PASSWORD`・`CONTACT_SEND_ENABLED`。Preview にこれらがあれば値によらず `data.sops_file.secrets` の postcondition で拒否する実装が必要。`CONTACT_TO` は廃止、`CONTACT_FROM` はコードの定数を使う。現状の postcondition は構造・型の検査だけであり、この6キーの拒否は未実装。過去の #40 の旧契約の記録は現在の採用キーの指定ではない。
