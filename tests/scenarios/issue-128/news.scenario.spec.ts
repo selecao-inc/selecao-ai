@@ -58,6 +58,7 @@ test("一覧と詳細の日付が JST の暦日で表示される", async ({ pag
     await page.goto(path);
     // 2026-12-25 大野決定: 各記事の表示日はタイムゾーン付きISO時刻を持つ。
     const entries = path === "/news" ? page.locator(articleLinks) : page.locator("main");
+    await expect(entries).toHaveCount(path === "/news" ? hrefs.length : 1);
     const times = entries.locator("time[datetime]");
     for (const entry of await entries.all()) await expect(entry.locator("time[datetime]")).toHaveCount(1);
     for (const time of await times.all()) {
