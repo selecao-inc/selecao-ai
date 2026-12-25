@@ -1,5 +1,17 @@
 # ARCHITECTURE
 
+## 問い合わせ受付 API（Issue #42）
+
+`POST /api/contact` は Node 環境で動作する。`lib/contact/schema.ts` を #129 の画面と共用し、JSON だけを受け付け、実際に読んだ本文を32 KiBで打ち切る。origin は `https://selecao.ai` と完全一致するものだけを許可する。
+
+入力のキーは `name`・`email`・`phone`・`company`・`website`・`source`・`topic`・`message`・`privacyConsent`・`honeypot`・`utmSource`・`utmMedium`・`utmCampaign`・`utmTerm`・`utmContent`・`referrer`。長さ上限と選択肢はスキーマを正とし、2026-12-25 の Issue #42 の大野決定とキャンバスを反映する。未知のキーは送り先へ渡さない。任意欄は省略・空文字を許す。
+
+BotID Basic は `instrumentation-client.ts` で POST の保護を登録し、ルートの `checkBotId()` と対にする。layout と共通部品は変更しない。送信無効・Preview・bot・検証不能・バイパスでは送り先を呼ばない。HTTP 契約は JSON 不正400、origin/bot403、本文過大413、形式415、入力422、送信無効/検証不能/登録障害503、登録成功後だけ200。応答は入力を含まない `{ ok: boolean }` と `Cache-Control: no-store`。
+
+差し替え口は `lib/contact/sinks.ts` の `ContactSinks`。`notion(submission)` は `{ url: string }` を返し、完了後に `slack(submission, registration)` と `mail(submission)` を各1回実行する。後続の失敗は成功応答を変えず、再送しない。ログはサーバーで発行する request ID・結果分類・所要時間だけ。フォーム値・外部エラー原文・秘密値を保存/ログ出力しない。
+
+実ルートの送り先は未接続で必ず失敗する `unavailableSinks`。架空の登録成功を返さない。`createMockContactSinks()` はテスト専用で、実ルートから使用しない。実APIの実装・結線は #130〜#133 の範囲。build とテストに実際の認証情報・外部送信は不要。画面は #129 が担当するため、この PR に画面・スクリーンショットはない。
+
 M1 の基盤と M2 のデザインの基盤・トップページの構成。根拠は [AGENTS.md](../AGENTS.md)、[package.json](../package.json)、[Next.js 設定](../next.config.ts)、[infra](../infra/README.md)、[CI](../.github/workflows/ci.yml)。外部サービスの実設定をこの文書作成時に再確認したものではない。
 
 ## 構成図
