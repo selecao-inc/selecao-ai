@@ -23,10 +23,10 @@ test("会社概要は公開対象7項目のみを表にする", () => {
   expect(screen.getByRole("main").textContent).not.toMatch(/資本金|所在地|住所|電話|従業員/);
 });
 
-test("privacy は10章と未確定の制定日を保持し問い合わせ先へリンクする", () => {
+test("privacy は10章と承認済みの制定日を表示し問い合わせ先へリンクする", () => {
   render(<PrivacyPage />);
   expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent?.match(/^\d+/)?.[0])).toEqual(Array.from({ length: 10 }, (_, i) => String(i + 1)));
-  expect(screen.getByText("制定日：[ サイト公開日 ]")).toBeTruthy();
+  expect(screen.getByText("制定日：2026年12月25日")).toBeTruthy();
   expect(screen.getByRole("link", { name: "お問い合わせフォーム" }).getAttribute("href")).toBe("/contact");
 });
 

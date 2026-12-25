@@ -1,6 +1,6 @@
 import { PageHeader } from "@/components/ui/PageHeader";
 
-// 原稿は Privacy.dc.html の控え。専門家確認と制定日は未確定のため、公開判断は PR で行う。
+// 原稿は Privacy.dc.html の控え。2026-12-25 の大野決定により先行公開し、専門家確認は #129 公開前に行う。
 export default function PrivacyPage() {
   return <main>
     <PageHeader crumbs={[{ label: "プライバシーポリシー" }]} label="PRIVACY POLICY" title="プライバシーポリシー" lead="個人情報の取り扱いについて定めています。" />
@@ -16,7 +16,7 @@ export default function PrivacyPage() {
 <section className="flex flex-col gap-2.5 sp:gap-1.5"><h2 className="m-0 text-[21px] leading-normal font-bold">8. 開示・訂正・利用停止等</h2><p className="m-0 whitespace-pre-line text-ink-2">ご本人から個人情報の開示、訂正、利用停止、削除等のご請求があった場合は、ご本人であることを確認したうえで、法令に従い速やかに対応します。</p></section>
 <section className="flex flex-col gap-2.5 sp:gap-1.5"><h2 className="m-0 text-[21px] leading-normal font-bold">9. プライバシーポリシーの変更</h2><p className="m-0 whitespace-pre-line text-ink-2">本ポリシーの内容は、法令の変更等に応じて改定することがあります。改定後の内容は、本ページに掲載した時点から効力を生じます。</p></section>
 <section className="flex flex-col gap-2.5 sp:gap-1.5"><h2 className="m-0 text-[21px] leading-normal font-bold">10. お問い合わせ窓口</h2><p className="m-0 whitespace-pre-line text-ink-2">本ポリシーに関するお問い合わせは、<a className="underline" href="/contact">お問い合わせフォーム</a>よりお願いいたします。{"\n"}株式会社セレソン　代表取締役　大野 雄亮</p></section>
-      <p className="m-0 text-small text-sub">制定日：[ サイト公開日 ]</p>
+      <p className="m-0 text-small text-sub">制定日：2026年12月25日</p>
     </div>
   </main>;
 }
