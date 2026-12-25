@@ -14,6 +14,9 @@ const TIMEOUT_MS = 10_000;
 // Notion の rich_text は1要素あたり2000文字まで。
 const TEXT_LIMIT = 2000;
 const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
+// Notion の email・url 項目の上限。受付（254・2048文字）より短いので、超えた値は備考に残す（Issue #42 の大野決定・4回目）。
+const EMAIL_LIMIT = 200;
+const URL_LIMIT = 2000;
 
 // 入力は text.content にだけ入れ、Markdown・メンション等として解釈させない。
 // サロゲートペア（絵文字など）の途中では切らない。
@@ -49,17 +52,26 @@ function properties(submission: ContactSubmission, now: Date) {
     ["utm_content", submission.utmContent],
     ["referrer", submission.referrer],
   ].filter(([, value]) => value).map(([key, value]) => `${key}: ${value}`).join("\n");
+  const emailFits = submission.email.length <= EMAIL_LIMIT;
+  const website = submission.website ?? "";
+  const websiteFits = website.length <= URL_LIMIT;
+  // 項目に入らない値は、流入元と同じ「項目名: 値」の行で備考の末尾に残す。
+  const overflow = [
+    emailFits ? "" : `メール: ${submission.email}`,
+    websiteFits ? "" : `Webサイト: ${website}`,
+  ].filter(Boolean).join("\n");
+  const note = overflow ? `${submission.message}\n\n${overflow}` : submission.message;
   const entries: Record<string, unknown> = {
     "名称": { title: text(`【Web】${company || submission.name}`) },
     "プラットフォーム": { select: { name: "Webサイト" } },
     "ステータス": { select: { name: "問い合わせ" } },
     "クライアント名": company ? { rich_text: text(company) } : undefined,
-    "備考": { rich_text: text(submission.message) },
+    "備考": { rich_text: text(note) },
     "相談サービス": select(submission.topic, contactTopics),
-    "メール": { email: submission.email },
+    "メール": emailFits ? { email: submission.email } : undefined,
     "担当者名": { rich_text: text(submission.name) },
     "電話番号": submission.phone ? { phone_number: submission.phone } : undefined,
-    "Webサイト": submission.website ? { url: submission.website } : undefined,
+    "Webサイト": website && websiteFits ? { url: website } : undefined,
     "きっかけ": select(submission.source, contactSources),
     "問い合わせ日": { date: { start: jst(now) } },
     "流入元": origin ? { rich_text: text(origin) } : undefined,
