@@ -3,11 +3,13 @@ import type { Page } from "@playwright/test";
 
 test.use({ timezoneId: "UTC" });
 
+// デザインにあるページ送りの領域だけを除き、日付欠けの記事も検査対象に残す。
+const articleLinks = 'main a[href^="/news/"]:not(nav[aria-label="お知らせのページ送り"] a)';
+
 async function newsLinks(page: Page) {
   await page.goto("/news");
   await expect(page.getByRole("heading", { name: "お知らせ", exact: true, level: 1 })).toBeVisible();
-  // ページ送りのURL形式は未決。日付を持つ記事リンクだけを検査する。
-  const links = page.locator('main a[href^="/news/"]').filter({ hasText: /\d{4}\.\d{2}\.\d{2}/ });
+  const links = page.locator(articleLinks);
   expect(await links.count()).toBeGreaterThan(0);
   return links;
 }
@@ -51,11 +53,13 @@ test("一覧と詳細の日付が JST の暦日で表示される", async ({ pag
   // ブラウザのローカル日付への依存も検出する。
   const links = await newsLinks(page);
   const hrefs = await links.evaluateAll((nodes) => nodes.map((node) => node.getAttribute("href")!));
+  let hasBoundaryDate = false;
   for (const path of ["/news", ...hrefs]) {
     await page.goto(path);
-    // 入口案: 表示日付に対応する time[datetime]。採用は大野の照合対象。
-    const times = page.locator("main time[datetime]");
-    expect(await times.count()).toBeGreaterThan(0);
+    // 2026-12-25 大野決定: 各記事の表示日はタイムゾーン付きISO時刻を持つ。
+    const entries = path === "/news" ? page.locator(articleLinks) : page.locator("main");
+    const times = entries.locator("time[datetime]");
+    for (const entry of await entries.all()) await expect(entry.locator("time[datetime]")).toHaveCount(1);
     for (const time of await times.all()) {
       const source = (await time.getAttribute("datetime"))!;
       expect(source).toMatch(/T.*(?:Z|[+-]\d{2}:\d{2})$/);
@@ -63,7 +67,12 @@ test("一覧と詳細の日付が JST の暦日で表示される", async ({ pag
       expect(Number.isFinite(instant.getTime())).toBe(true);
       const parts = new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(instant);
       const value = (type: string) => parts.find((part) => part.type === type)!.value;
-      await expect(time).toHaveText(`${value("year")}.${value("month")}.${value("day")}`);
+      const jstDay = `${value("year")}.${value("month")}.${value("day")}`;
+      const utcDay = instant.toISOString().slice(0, 10).replaceAll("-", ".");
+      if (path === "/news" && jstDay !== utcDay) hasBoundaryDate = true;
+      await expect(time).toHaveText(jstDay);
     }
   }
+  // UTC表示の誤りを必ず検出できるよう、一覧の検証データに境界記事を要求する。
+  expect(hasBoundaryDate).toBe(true);
 });
