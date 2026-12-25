@@ -1,5 +1,14 @@
 # DECISIONS
 
+## Issue #42: BotID Basic と受付の成功条件
+
+2026-12-25 の大野決定（Issue #42 のコメント）に従い、Notion 登録成功後だけ200、Slack・自動返信は登録後に各1回実行し失敗を分類だけ記録する。自動再送しない。任意項目のキー・上限・HTTP(S) URL制限・固定originも同日の決定どおり。
+
+BotID Basic の既定のブラウザ保護とサーバーの basic 指定を対にするため `botid@1.5.17` を固定版で追加した。既存の zod は入力検証に再利用する。BotID 同梱 README の Next.js 15.3以降の手順に従い、`instrumentation-client.ts` で初期化する。Vercel 上では challenge の自動ルーティングがあるため、withBotId・手動 rewrite・layout の変更を追加しない。Deep Analysis・外部設定変更・鍵投入は行わない。開発時の既定の人判定も bypassed なら拒否する。
+
+公式手順（2026-12-25 確認）:
+https://vercel.com/docs/botid/get-started
+
 決定記録（ADR）。ADR-001〜006 は M1 の記録（記録日：2026-10-28）。元の決定日・設計書本文の代替案比較は未確認。採用済みはリポジトリの実装・ルールで確認できるもの、方針は未実装のものを示す。理由は現行構成との対応として記録する。
 
 ## ADR-001: Next.js App Router を採用
