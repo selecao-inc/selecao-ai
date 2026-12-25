@@ -464,6 +464,27 @@ curl -sI https://www.selecao.ai | grep -i -E '^(HTTP|location)'   # 308 で http
 
 Vercel の Domains 画面で両ドメインが「Valid Configuration」になり、`https://selecao.ai` で準備中ページが表示されれば完了。
 
+## お知らせの更新（Notion）
+
+お知らせは Notion の「お知らせ」DB（🛠 Development / プロジェクトレジストリ / セレソン コーポレートサイト（selecao.ai）/ お知らせ）で書く。取得の仕組みは [ARCHITECTURE](ARCHITECTURE.md#お知らせの取得issue-121)。DB の作成は 2026-12-22 に済んでいる（Issue #121 のコメント）。
+
+| 項目 | 種類 | 使い方 |
+|---|---|---|
+| タイトル | タイトル | 記事の見出し。空の行は出ない |
+| スラッグ | テキスト | `/news/<スラッグ>`。半角英小文字・数字・ハイフンだけ（形式が違う行は出ない）。公開後は変えない |
+| 公開日 | 日付 | 表示日（JST）と並び順（新しい順）。空の行は出ない |
+| カテゴリ | セレクト | 「お知らせ」のみ。ほかの値の行は出ない |
+| 公開 | チェックボックス | チェックした行だけを出す |
+| 概要 | テキスト | 一覧と OGP の説明（120字まで）。空なら本文の冒頭を使う |
+| 最終更新 | 最終更新日時 | 今は使わない |
+
+- **本文**: ページの中身に書く。表示するのは段落・見出し・箇条書き・番号付き・太字・リンク（`https:`・`http:`・`mailto:`）だけ。画像・表・埋め込み・コードなどは表示されない。箇条書きの入れ子は1段目だけが出る
+- **反映まで**: 公開をオンにしてから**最大1時間**（ISR の再生成の間隔 `revalidate = 3600`。2026-12-25 大野決定）。急ぐときは Vercel で main の最新のデプロイを Redeploy する
+- **取り下げ**: 公開をオフにする。反映までは同じく最大1時間
+- **Notion から取れないとき**: 前回生成したページが出続け、エラー画面にはならない。ビルド時に取れないとデプロイが失敗する
+- **鍵**: 本番は `NOTION_TOKEN`（コネクト「HP（selecao.ai）」、読み取り・挿入のみ）を使い、本番で鍵が無いとビルドを止める。Preview・ローカル・CI は鍵を持たず、【仮】のモック12件を表示する。トークンの期限は [Issue #154](https://github.com/selecao-inc/selecao-ai/issues/154)、配線は [Issue #133](https://github.com/selecao-inc/selecao-ai/issues/133)
+- **表示確認**: テスト記事「【テスト】お知らせの表示確認」（`test-news`、普段は公開オフ）を、確認のときだけ公開オンにする
+
 ## 環境変数の追加・削除（SOPS）
 
 対象は `infra/main.tf` の `vercel_project_environment_variable.secret`。SOPS の production / preview マップをそれぞれ単一 target に設定する。同名キーも環境ごとに別値とし、共有 fallback・development はない。省略環境と空マップは0件、未知環境・不正構造は拒否する。CI 予約キーはトップレベルのまま GitHub 専用。形式と #40 の期待 plan・旧 state の移行判断は [infra/README](../infra/README.md#40-の移行と担当範囲) を参照。HCP 自体の認証変数の更新とは区別する。

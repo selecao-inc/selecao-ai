@@ -95,7 +95,27 @@ layout の担当範囲: #119 は書体・`metadata` の `title`・`description`�
 
 ## Notion の位置付け
 
-README は設計書・マイルストーンの管理先として Notion を挙げている。Notion CMS を本命とする方針は [ADR-006](DECISIONS.md#adr-006-notion-cms-を本命とする) に記録するが、現時点で SDK・データ取得・再ビルド連携は実装されていない。構成図に CMS の通信経路は含めない。Notion 更新は Issue #7 の別担当作業。
+README は設計書・マイルストーンの管理先として Notion を挙げている。Notion CMS を本命とする方針は [ADR-006](DECISIONS.md#adr-006-notion-cms-を本命とする) に記録する。お知らせの取得層は下の「お知らせの取得（Issue #121）」にあるが、使う画面（#124・#128）と本番の鍵の配線（#133）はまだで、実際の Notion への通信は未確認。そのため構成図に CMS の通信経路はまだ含めない。Notion 更新は Issue #7 の別担当作業。
+
+## お知らせの取得（Issue #121）
+
+Notion の「お知らせ」DB（データソース ID `43ea3f4b-617d-8178-b04f-000bf610cab1`。項目は [RUNBOOK](RUNBOOK.md#お知らせの更新notion)）から、画面（#124・#128）が使う形に変換して返す。画面は持たない。
+
+| ファイル | 役割 |
+|---|---|
+| `lib/news/index.ts` | 入口。`listNews()`（公開中を新しい順）・`getNews(slug)`（無ければ `null`）は `"use cache"` と `cacheLife({ revalidate })` でキャッシュする。`revalidate = 3600` はここだけで定義する（Cache Components が有効なので、ページの route segment config にはしない）。`createNewsReader({ environment, token, source })` は取得元を差し替えられる中身で、公開関数もこれを通す |
+| `lib/news/convert.ts` | Notion の応答の検証と変換（zod）。型 `NewsItem`・`Block`・`RichText` |
+| `lib/news/notion.ts` | Notion API（`Notion-Version: 2025-09-03`）を `fetch` で呼び、カーソルをたどって全件を返す。失敗は状態コードだけの例外にする |
+| `lib/news/mock.ts` | 鍵が無い非本番で使うモック12件（文面は【仮】）。本物と同じ変換を通す |
+
+- **返すもの**: `NewsItem = { slug, title, date, category: "お知らせ", summary, blocks }`。`date` は JST の `+09:00` 付き ISO 8601（日付だけの公開日は JST の 0 時）。`summary` は「概要」、空なら本文の冒頭で、120字まで
+- **出さない行**: 「公開」が true でない行（通信先で絞り、返ったデータでもう一度除く）、スラッグが半角英小文字・数字・ハイフンでない行、タイトル・公開日が無い行、カテゴリが「お知らせ」でない行。同じスラッグが複数あれば公開日が新しいほうだけ
+- **本文**: 段落・見出し1〜3・箇条書き・番号付きの6種だけを `{ type, richText: [{ text, bold, href? }] }` にする。生 HTML・埋め込み・未知の種類は捨てる。リンクは URL として解釈でき、`https:`・`http:`・`mailto:` のものだけを残す（`javascript:`・`data:` や相対パスは文字だけ残してリンクを外す）。入れ子の子ブロックは取らない。HTML への描画は #128 の責務
+- **環境と鍵**: `VERCEL_ENV` を優先し、Vercel の外（ローカル・CI の `next build`）は development、Vitest は test として扱う。鍵 `NOTION_TOKEN` はサーバー側だけで読む。本番で鍵が無ければ例外でビルドを止め、本番以外で鍵が無ければモックを返す（通信しない）。変数名の確定と Vercel への配線は #133
+- **失敗時**: 取得の失敗は空データにせず例外のまま返す。ビルド中ならビルドが失敗し、ISR の再生成中なら前回生成したページが出続ける（2026-12-25 大野決定。実配信での確認は #128 以降）
+- **回数制限**: Notion の平均 3 回/秒に合わせ、一覧の本文は1件ずつ順に取る
+
+テストは `tests/news.test.ts`（日付・スラッグ・リンクの許可・概要・重複・モックの形・通信のカーソルと失敗）。合格シナリオは `pnpm exec vitest run --config tests/scenarios/vitest.config.mts tests/scenarios/issue-121`。
 
 ## 文章データ（Issue #120）
 
