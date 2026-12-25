@@ -1,5 +1,11 @@
 # ARCHITECTURE
 
+## Slack 通知（Issue #131）
+
+`lib/contact/slack.ts` の `createSlackSink({ webhookUrl, fetch })` は `ContactSinks["slack"]` を返す。会社名・お名前・種別と #130 の `registration.url` だけを JSON で1回 POST する。本文・連絡先は送らない。特殊記法をエスケープし、メンション・書式・リンク展開を有効にしない。未設定・空文字の URL なら送らない。
+
+通信失敗・非2xxは秘密値や外部エラー原文を含まないエラーで reject し、ログ出力・再送は行わない。main の判断で timeout は `SLACK_TIMEOUT_MS` の1か所に5秒と定義し、abort する。Slack の応答待ちで受付の応答が遅れすぎないため。環境変数の名前・実ルートへの結線は #133。実送信は未確認で、検証は注入した fetch のモックだけを使う。
+
 ## 問い合わせ受付 API（Issue #42）
 
 `POST /api/contact` は Node 環境で動作する。`lib/contact/schema.ts` を #129 の画面と共用し、JSON だけを受け付け、実際に読んだ本文を32 KiBで打ち切る。origin は `https://selecao.ai` と完全一致するものだけを許可する。
