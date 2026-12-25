@@ -468,7 +468,7 @@ Vercel の Domains 画面で両ドメインが「Valid Configuration」になり
 
 対象は `infra/main.tf` の `vercel_project_environment_variable.secret`。SOPS の production / preview マップをそれぞれ単一 target に設定する。同名キーも環境ごとに別値とし、共有 fallback・development はない。省略環境と空マップは0件、未知環境・不正構造は拒否する。CI 予約キーはトップレベルのまま GitHub 専用。形式と #40 の期待 plan・旧 state の移行判断は [infra/README](../infra/README.md#40-の移行と担当範囲) を参照。HCP 自体の認証変数の更新とは区別する。
 
-#40 は仕組みだけを追加し、実キー・値は追加しない（2026-12-24 大野決定）。CONTACT_TO の旧契約とダミー検査は維持。採用キー名・用途別配布・CONTACT_TO 廃止要否は #133 で人が決める。旧契約では SMTP_USER / SMTP_APP_PASSWORD / CONTACT_FROM / CONTACT_TO は production 専用、Preview は送信無効、CONTACT_SEND_ENABLED は後続 API が文字列 true の場合だけ有効とし未設定は無効。
+#40 は仕組みだけを追加し、実キー・値は追加しない（2026-12-24 大野決定）。CONTACT_TO の旧契約とダミー検査は維持。現在の採用キーと CONTACT_TO 廃止は末尾の #133 の手順を参照。旧契約では SMTP_USER / SMTP_APP_PASSWORD / CONTACT_FROM / CONTACT_TO は production 専用、Preview は送信無効、CONTACT_SEND_ENABLED は後続 API が文字列 true の場合だけ有効とし未設定は無効。
 
 ### #40 の既存 NOTION_TOKEN の移行（人が1回行う）
 
@@ -555,3 +555,19 @@ DNS の設定値・メール用の保護対象は [DNS（お名前.com）](#dns�
 | セキュリティ修正 | 影響と緊急性を確認し、必要な更新を優先。セキュリティ・認証に関わる変更は人間レビューを通す |
 
 各 PR で `pnpm install --frozen-lockfile` / lint / typecheck / test / build の pass/fail を記録し、main の最新状態で必須 `ci` が成功してから人間がマージを判断し、[マージの区分](factory/verification.md#マージの区分2026-12-04大野決定issue-96)に従ってマージする。依存・構成を変える PR では関連 docs も更新する。不明な互換性は「要確認」として残し、根拠なしに承認しない。
+
+## #133 の配布と鍵の入れ替え（2026-12-25）
+
+環境配布と route の結線はコードとモックで検証する。実際の HCP plan/apply・本番の外部通信は人が別に確認し、確認前は本番運用完了としない。秘密値の取得・復号・変更は大野が行う。
+
+1. 既存の SOPS 編集手順で production マップに `NOTION_TOKEN`・`CONTACT_NOTION_DATA_SOURCE_ID`・`SLACK_WEBHOOK_URL`・`SMTP_USER`・`SMTP_APP_PASSWORD` の文字列値を投入する。送信の有効化を承認した時点で同じ production マップに `CONTACT_SEND_ENABLED` を文字列 `true` で置く。それまでは未設定とする。Preview に6キーを置かない。値によらず postcondition が拒否する。旧 `CONTACT_TO` があれば削除し、`CONTACT_FROM` は追加しない。CI 予約キーはトップレベルに維持する。値はチャット・ログに出さない。
+2. 鍵の入れ替えでは依存サービスで新しい鍵を準備し、同じ production キーの値を SOPS エディタ内だけで置換する。旧鍵の失効タイミングはサービスの切り替えと調整する。暗号化ファイルの PR と CODEOWNERS の Approve を経る。
+3. 大野が対象 SHA の HCP plan で6キーの target が production だけであること、Preview への配布がないこと、無関係な resource の削除・置換がないことを確認する。コードのモック検証は実 plan の代わりにしない。
+4. マージ後、大野が HCP の Confirm & apply を行う。手元では apply しない。apply 完了後、新しいデプロイに反映し、Preview 送信無効と承認した本番の実通信を確認する。Notion 未設定は503、Slack・SMTP未設定はその通知を送らず登録成功は200のまま、フラグ無効時は503になる。
+5. 鍵の入れ替えでは新しいデプロイの確認後に旧鍵を失効し、旧デプロイの扱いも確認する。SHA・HCP run・デプロイ・確認結果だけを記録し、秘密値は残さない。
+
+Firewall の回数制限は費用のため今回は設定しない（#133 の大野の3回目の決定）。固定 provider v5.24.1 は `vercel_firewall_config` の `rate_limit` に対応し、公式料金表は $0.50 / 1,000,000 Allowed Requests。将来の採用時にプラン・料金・既存ルールを再確認し、承認前に設定しない。
+
+https://raw.githubusercontent.com/vercel/terraform-provider-vercel/v5.24.1/docs/resources/firewall_config.md
+
+https://vercel.com/docs/vercel-firewall/vercel-waf/usage-and-pricing

@@ -7,7 +7,7 @@ export type ContactSinks = {
   mail: (submission: ContactSubmission) => Promise<void>;
 };
 
-// 実サービスの結線は #130〜#133。未接続の実ルートで架空の登録成功を返さない。
+// 送信無効・Preview で使う。誤って呼ばれても架空の登録成功を返さない。
 const unavailable = async (): Promise<never> => { throw new Error("送り先が未接続です"); };
 export const unavailableSinks: ContactSinks = { notion: unavailable, slack: unavailable, mail: unavailable };
 
