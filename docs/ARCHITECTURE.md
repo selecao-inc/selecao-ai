@@ -106,3 +106,11 @@ README は設計書・マイルストーンの管理先として Notion を挙�
 `pnpm build` は最初に `scripts/validate-content.mts` を実行する。ページ未実装でも全 JSON を取得関数と同じ検証に通し、不正なら Next.js のビルド前に終了する。通常テストに加え `pnpm exec vitest run --config tests/scenarios/vitest.config.mts tests/scenarios/issue-120 --reporter=default` で合格シナリオを実行する。
 
 2026-12-25 大野決定: 各相談の `isPick: boolean` でスマホ先頭5件を指定する。キャンバスの c01・c03・c06・c07・c12 が true、それ以外は false。将来選び直す際も5件にする。表示の開閉は #125 が担当する。サービス6件・タグ8種・相談18件、beforeAfter各3項目・流れ4件はスキーマで件数を検証する。件数を変えるときは仕様とスキーマを一緒に更新する。
+
+## FAQ・会社概要・プライバシー・404（Issue #127）
+
+`app/faq/page.tsx` は `getFaq()`、`app/company/page.tsx` は `getCompany()` の検証済みデータを表示する。会社概要は許可された7項目だけを列挙し、データの注記を添える。共通の PageHeader・CtaBand・Button を再利用し、共通部品は変更しない。
+
+`app/privacy/page.tsx` は `docs/design/canvas/Privacy.dc.html` の10章を転記する。リンクは実際の問い合わせ URL に置き換える。外部サービスや解析の追加処理は行わない。`app/not-found.tsx` は存在しない URL の案内と6つの導線を表示する。スマホの主要ページリンクは2列とする。
+
+公開判断は未完了。FAQ 原稿の公開可否、privacy 原稿の専門家確認前の扱い、制定日 `[ サイト公開日 ]` の確定が必要。原稿にある Google Analytics・タグマネージャーは M3 の対象で、現行の実装済み機能を示すものではない。この実装を main にマージすると公開されるため、Draft PR で判断を待つ。専門家確認を済ませたという記録はない。
