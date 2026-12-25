@@ -16,9 +16,16 @@ const TEXT_LIMIT = 2000;
 const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
 
 // 入力は text.content にだけ入れ、Markdown・メンション等として解釈させない。
+// サロゲートペア（絵文字など）の途中では切らない。
 const text = (value: string) => {
   const parts = [];
-  for (let i = 0; i < value.length; i += TEXT_LIMIT) parts.push({ type: "text", text: { content: value.slice(i, i + TEXT_LIMIT) } });
+  for (let i = 0; i < value.length;) {
+    let end = Math.min(i + TEXT_LIMIT, value.length);
+    const last = value.charCodeAt(end - 1);
+    if (end < value.length && last >= 0xd800 && last <= 0xdbff) end -= 1;
+    parts.push({ type: "text", text: { content: value.slice(i, end) } });
+    i = end;
+  }
   return parts;
 };
 

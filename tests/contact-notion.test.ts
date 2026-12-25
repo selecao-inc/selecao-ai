@@ -28,6 +28,14 @@ test("2000文字を超える文字列は分割して渡す", async () => {
   for (const part of p["流入元"].rich_text) expect(part.text.content.length).toBeLessThanOrEqual(2000);
 });
 
+test("分割で絵文字（サロゲートペア）を切らない", async () => {
+  const { send, properties } = setup();
+  const message = `${"a".repeat(1999)}😀b`;
+  await send({ ...base, message });
+  const parts = (await properties())["備考"].rich_text.map((part: { text: { content: string } }) => part.text.content);
+  expect(parts).toEqual(["a".repeat(1999), "😀b"]);
+});
+
 test("フォームにない選択肢は送らない", async () => {
   const { send, transport } = setup();
   await expect(send({ ...base, topic: "存在しない" })).rejects.toThrow();
