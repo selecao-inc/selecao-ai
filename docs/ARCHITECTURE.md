@@ -68,7 +68,7 @@ HCP の認証用環境変数と、サイトへ渡す環境変数は別物。HCP 
 | `Header` | クライアントコンポーネント。PC はメニュー横並び＋お問い合わせ、現在地に下線（`aria-current="page"`）。スマホは ≡ でドロワー（サービス6件・FAQ・会社概要・お知らせ・お問い合わせ・プライバシー）を開き、`aria-expanded` を切り替える。Esc・中のリンクで閉じる。`current` を省くと URL（`usePathname`）から現在地を決める |
 | `Footer` | PC は4列。スマホは社名の下にサービス（2列）→ 会社・お問い合わせ。リンクの高さ 44px |
 | `PageHeader` | 各ページの先頭。パンくず（トップから。今のページはリンクにしない）・英字ラベル・h1・リード |
-| `CtaBand` | 相談への誘導。スマホはボタンを横幅いっぱいに |
+| `CtaBand` | 相談への誘導。スマホはボタンを横幅いっぱいに。`href` を省くと `/contact`（サービス詳細は `/contact?service=<ID>` を渡す。#126） |
 | `Button` | `variant`（primary／secondary）・`size`（md／sm／nav／lg）・`block`。リンクとして描く |
 | `Tag`・`Card` | タグ。カードは `href` を付けるとリンクになり、ホバーで浮く |
 | `Scroller` | クライアントコンポーネント。PC は `className` のとおり並べ、スマホは1件ずつ横スワイプ（幅86%・スナップ）＋右上の ← →。端の矢印は押せない色。`fit` で高さを表示中の1件に合わせる。reduce では高さの動きとスクロールの動きを止める |
@@ -106,3 +106,21 @@ README は設計書・マイルストーンの管理先として Notion を挙�
 `pnpm build` は最初に `scripts/validate-content.mts` を実行する。ページ未実装でも全 JSON を取得関数と同じ検証に通し、不正なら Next.js のビルド前に終了する。通常テストに加え `pnpm exec vitest run --config tests/scenarios/vitest.config.mts tests/scenarios/issue-120 --reporter=default` で合格シナリオを実行する。
 
 2026-12-25 大野決定: 各相談の `isPick: boolean` でスマホ先頭5件を指定する。キャンバスの c01・c03・c06・c07・c12 が true、それ以外は false。将来選び直す際も5件にする。表示の開閉は #125 が担当する。サービス6件・タグ8種・相談18件、beforeAfter各3項目・流れ4件はスキーマで件数を検証する。件数を変えるときは仕様とスキーマを一緒に更新する。
+
+## サービス詳細（Issue #126）
+
+`/services/<ID>`（ai／it／web／security／advisor／team）は `app/services/[slug]/page.tsx` の1つのテンプレートで作る。`generateStaticParams` で6件を静的生成し、それ以外の ID は `notFound()` で 404 の画面を出す（cacheComponents が有効なため `dynamicParams` は使えない。先にヘッダーまで流すため、404 の画面でも HTTP の状態は 200 になり、`noindex` が付く）。見た目の正は `docs/design/canvas/Service*.dc.html`。
+
+上から、ページ見出し（`PageHeader`）→ ご依頼の前と後 → 主な対応内容 → こんなご相談 → ご依頼の流れ → 料金の目安 → ほかのサービス（#125 の `ServiceLink`）→ `CtaBand`。文章は `content/services.json`、相談は「相談→タグ→サービス」でたどった `content/consults.json` の分をデータの順に出す（0件なら見出しごと出さない）。見出しなどの固定の文言は `components/service/text.ts`。`main` の中のお問い合わせへのリンクには、すべて `?service=<ID>` を付ける（#129 のフォームの初期値）。
+
+| ファイル | 役割 |
+|---|---|
+| `components/service/BeforeAfter.tsx` | ご依頼の前と後（`.ds-ba`）。PC は左に項目名、「いま」「これから」の2列で、行の高さを subgrid でそろえる。スマホは列ごとに #119 の `Scroller`（`fit`）で横スワイプにし、各カードに項目名を出す。`Scroller` の外枠を `display: contents` にして、見出しとトラックを列の subgrid に直接並べる |
+| `components/service/screens.tsx` | 画面イメージ36枚（6サービス×前後×3）。`beforeAfter.*.items` の各配列を、並び順のとおりに差し込む（先頭は項目名）。items の並びを変えたら、ここも合わせる |
+| `components/service/screen-parts.tsx` | 画面イメージの部品（ブラウザ枠・題名行・表・チャット・入力中の文字など）。トークン表に無い画面イメージ専用の色（キャンバスの値）は、ここの `tint` にだけ書く |
+| `components/service/screen.module.css` | 画面イメージの動き（現れる・入力中・点滅・回転。キャンバスの `sx-*`）。すべて `prefers-reduced-motion: no-preference` のときだけ付ける。スマホでは入力中の文字を折り返して全部見せる |
+| `components/service/Sections.tsx` | 主な対応内容（`.ds-chips`）・こんなご相談（`.ds-voices`、`Scroller`）・ご依頼の流れ（`.ds-steps`）・料金の目安（`.ds-prices`。金額は `[ 〇万円〜 ]` のまま） |
+
+テストは `tests/service-detail.test.tsx`（各カードに items の文字列がすべて出ること、見出し・ほかのサービス・問い合わせリンクの `service`、相談の絞り込み、6つ以外の ID）と、ブラウザでの合格シナリオ `tests/scenarios/issue-126/`（2列の並び、390px の横送りと端の矢印、動きを減らす設定）。依存の追加はない。
+
+既知の差: スマホの「いま」「これから」の題名は、`Scroller` が見出しの右に矢印の分の余白（88px）を常にとるため、キャンバスより早く折り返す。合わせるには #119 の `Scroller` に手を入れる必要があり、この Issue の範囲外とした。
