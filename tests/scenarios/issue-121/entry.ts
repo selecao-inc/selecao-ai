@@ -17,7 +17,7 @@ export async function entry() {
 }
 
 export function page(slug: string, published: boolean | undefined, date = "2026-12-25") {
-  return { id: slug, properties: {
+  return { id: `page-${slug}`, properties: {
     タイトル: { title: [{ plain_text: `記事 ${slug}`, text: { content: `記事 ${slug}` } }] },
     スラッグ: { rich_text: [{ plain_text: slug, text: { content: slug } }] },
     公開日: { date: { start: date } }, カテゴリ: { select: { name: "お知らせ" } },

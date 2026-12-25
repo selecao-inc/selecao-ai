@@ -2,7 +2,7 @@
 
 ## 入口の提案
 
-`lib/news/index.ts` から `createNewsReader({ environment, token?, source })` と `revalidate = 3600` を export する。返り値は #121 の `listNews()` / `getNews(slug)`。実運用の公開関数も同じ取得・変換処理へ結線し、シナリオ専用の別実装にしないことを実装レビューで確認する。
+`lib/news/index.ts` から `createNewsReader({ environment, token?, source })` と `revalidate = 3600` を export する。Cache Components が有効なので、この値をページの route segment config として export しない。キャッシュする取得関数の `use cache` 内で `cacheLife({ revalidate })`（または同じ値のカスタムプロファイル）に渡す単一の定義元とする。返り値は #121 の `listNews()` / `getNews(slug)`。実運用の公開関数も同じ取得・変換処理へ結線し、シナリオ専用の別実装にしないことを実装レビューで確認する。
 
 `source.listPages(): Promise<NotionPage[]>` は取得済みの全ページ、`source.listBlocks(id): Promise<NotionBlock[]>` は本文ブロックを返す。SDK の通信・カーソル処理の外側に置く注入口で、シナリオはローカルのダミーだけを渡す。実際の SDK や環境変数名は固定しない。公開フィルタを通信先任せにせず、返されたデータでも非公開を除く。Notion の日本語プロパティ名は #121 のコメントに従う。
 
@@ -18,18 +18,20 @@
 | 非公開を詳細から除外 | 公開詳細の成功と非公開・未知の null |
 | 新しい順 | 入力順を崩した3日付 |
 | 生 HTML・未知ブロック除外 | 許可4種の保持と禁止マーカー除外 |
-| 危険URL除外 | javascript（大文字混在含む）・data・vbscript と https の対比 |
+| 危険URL除外 | javascript（大文字混在・先頭空白・途中タブ含む）・data・vbscript と https の対比 |
 | 鍵なし非本番 | preview / development / test の3検査、通信0回 |
+| 本番鍵あり | 注入元の一覧と詳細を返す |
+| 時刻付き公開日 | UTCとの境界時刻を同じ瞬間の +09:00 に変換 |
 | 本番鍵なし拒否 | 初期化または取得が reject |
 | 0件 | 空一覧と詳細 null |
 | ISR の前提 | 3600秒と取得失敗の伝播 |
 
-全11件は Vitest 型。Preview に非公開データ・悪意ある本文を注入する経路がないため、この層を直接検査する。未実装のモジュールは各テスト内の existsSync assertion で失敗させ、import エラーを反転合格に使わない。
+全13件は Vitest 型。Preview に非公開データ・悪意ある本文を注入する経路がないため、この層を直接検査する。未実装のモジュールは各テスト内の existsSync assertion で失敗させ、import エラーを反転合格に使わない。
 
 次はシナリオにしていない。
 
 - 鍵なしの実ビルド成功は PR の共通検証 `pnpm build` と #121 の同じ検証で確認する。この Vitest 内でビルドを再起動しない。注入口だけの成功は本番結線やビルド成功の証明にならない。
-- ISR が前回ページを保持する実配信は Next.js の統合・配備後の確認が必要。例外伝播と秒数だけでは実証していない。#121/#128 の実装レビューでページの revalidate 結線を確認する。
+- ISR が前回ページを保持する実配信は Next.js の統合・配備後の確認が必要。例外伝播と秒数だけでは実証していない。#121/#128 の実装レビューで use cache / cacheLife への結線を確認する。
 - 0件の表示文言、10件と nav、`/news?page=2`、範囲外ページは画面 #128/#142 で扱う。範囲外は404を提案するが、この PR で仕様として固定しない。
 - 実 Notion 認証、DB 準備、docs の項目・運用説明、G の結果記録、見た目は外部確認・文書レビュー・共通検証に残す。
 

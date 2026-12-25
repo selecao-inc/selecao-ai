@@ -27,7 +27,7 @@ test("生 HTML と未知ブロックを除外し、対応する本文を保持�
   const blocks = ["paragraph", "heading_1", "bulleted_list_item", "numbered_list_item"].map((type) => ({ type, [type]: { rich_text: rich } }));
   const input = source(undefined, [...blocks, { type: "html", html: "<script>RAW_HTML_121</script>" }, { type: "future_unknown", future_unknown: { text: "UNKNOWN_121" } }]);
   const item = await (await reader(input)).getNews("visible");
-  expect(input.listBlocks).toHaveBeenCalledWith("visible");
+  expect(input.listBlocks).toHaveBeenCalledWith("page-visible");
   expect(item?.blocks).toHaveLength(4);
   const body = JSON.stringify(item?.blocks);
   expect(body).toContain("安全な本文");
@@ -36,11 +36,11 @@ test("生 HTML と未知ブロックを除外し、対応する本文を保持�
 });
 
 test("危険なリンクを除き、安全な https リンクとテキストを保持する", async () => {
-  const urls = ["javascript:alert(121)", "JaVaScRiPt:alert(121)", "data:text/html,evil121", "vbscript:evil121", "https://example.com/news"];
+  const urls = ["javascript:alert(121)", "JaVaScRiPt:alert(121)", "data:text/html,evil121", "vbscript:evil121", " javascript:alert(121)", "java\tscript:evil121", "https://example.com/news"];
   const input = source(undefined, [{ type: "paragraph", paragraph: { rich_text: urls.map((url, i) => ({ type: "text", plain_text: `リンク${i}`, text: { content: `リンク${i}`, link: { url } }, annotations: { bold: false } })) } }]);
   const body = JSON.stringify((await (await reader(input)).getNews("visible"))?.blocks);
   expect(body).toContain("https://example.com/news");
-  expect(body).toContain("リンク4");
+  expect(body).toContain("リンク6");
   expect(body).not.toMatch(/javascript:|data:text|vbscript:|evil121|alert\(121\)/i);
 });
 
@@ -65,6 +65,22 @@ test("本番の鍵なしはモックや空一覧で成功させない", async ()
   const newsModule = await entry();
   // 同期生成時・非同期取得時のどちらで拒否してもよい。
   await expect(Promise.resolve().then(() => newsModule.createNewsReader({ environment: "production", source: source() }).listNews())).rejects.toThrow();
+});
+
+test("本番の鍵ありはモックではなく注入元の公開記事を返す", async () => {
+  const input = source([page("production-only", true)]);
+  const news = (await entry()).createNewsReader({ environment: "production", token: "scenario-dummy", source: input });
+  expect((await news.listNews()).map((item) => item.slug)).toEqual(["production-only"]);
+  expect(await news.getNews("production-only")).toMatchObject({ slug: "production-only", title: "記事 production-only" });
+  expect(input.listPages).toHaveBeenCalled();
+});
+
+test("時刻付き公開日は同じ瞬間を JST の +09:00 で返す", async () => {
+  const instant = "2026-12-24T20:00:00.000Z";
+  const news = await reader(source([page("boundary", true, instant)]));
+  const item = await news.getNews("boundary");
+  expect(item?.date).toMatch(/^2026-12-25T05:00:00(?:\.000)?\+09:00$/);
+  expect(Date.parse(item!.date)).toBe(Date.parse(instant));
 });
 
 test("公開0件は空一覧になり、詳細を捏造しない", async () => {
