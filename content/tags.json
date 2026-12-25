@@ -1,0 +1,42 @@
+[
+  {
+    "id": "operations",
+    "label": "業務改善",
+    "service": "ai"
+  },
+  {
+    "id": "ai",
+    "label": "AI活用",
+    "service": "ai"
+  },
+  {
+    "id": "it",
+    "label": "社内IT",
+    "service": "it"
+  },
+  {
+    "id": "web",
+    "label": "Web",
+    "service": "web"
+  },
+  {
+    "id": "system",
+    "label": "システム",
+    "service": "web"
+  },
+  {
+    "id": "security",
+    "label": "セキュリティ",
+    "service": "security"
+  },
+  {
+    "id": "advisor",
+    "label": "IT相談",
+    "service": "advisor"
+  },
+  {
+    "id": "team",
+    "label": "開発チーム",
+    "service": "team"
+  }
+]

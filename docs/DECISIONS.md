@@ -100,3 +100,9 @@
 - 理由：大野の決定（Issue #159）。OFF を選んだ理由は Issue に記録がなく、ここでは推測しない。この記録は、リポジトリの記録を実際の設定と決定に合わせるために追加した。
 - 影響：ADR-003 の理由「main マージと反映を結び付ける」と影響「Auto-apply ON の記録があり」は、この決定で置き換える。マージだけでは反映されないため、マージ後に大野の Confirm & apply が要る。ADR-003 のほかの決定は変えない。手順は [infra/README の反映の流れ](../infra/README.md#反映の流れ) と [RUNBOOK](RUNBOOK.md) に従う。
 - 根拠：[Issue #159](https://github.com/selecao-inc/selecao-ai/issues/159)、[Issue #155](https://github.com/selecao-inc/selecao-ai/issues/155)、[PR #156](https://github.com/selecao-inc/selecao-ai/pull/156)。
+
+## Issue #120: JSON のビルド時検証
+
+Issue の指定どおり 既存の間接依存と同じ zod 4.6.7 を固定版で追加した。JSON は静的文章だけで MDX の実行が不要なため、追加の MDX 依存は導入しない。Node 24 の TypeScript 実行でビルド冒頭に検証し、ページから参照される前も不正データを検知する。依存追加の順序は m2-plan の #120 → #42 → #121 に従う。
+
+2026-12-25 大野決定（main セッションから伝達）: スマホ先頭5件は各相談の `isPick: boolean` で持ち、c01・c03・c06・c07・c12 を true とする。文言と固定IDを維持したまま選び直せるようにし、常に5件を検証する。
