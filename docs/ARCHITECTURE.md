@@ -96,3 +96,13 @@ layout の担当範囲: #119 は書体・`metadata` の `title`・`description`�
 ## Notion の位置付け
 
 README は設計書・マイルストーンの管理先として Notion を挙げている。Notion CMS を本命とする方針は [ADR-006](DECISIONS.md#adr-006-notion-cms-を本命とする) に記録するが、現時点で SDK・データ取得・再ビルド連携は実装されていない。構成図に CMS の通信経路は含めない。Notion 更新は Issue #7 の別担当作業。
+
+## 文章データ（Issue #120）
+
+`content/{services,tags,consults,faq,company}.json` に確定キャンバスの文面を保存する。HTML・MDX の実行は不要なので JSON のみを使用する。取得口は `lib/content/{services,tags,consults,faq,company}.ts` の `getServices/getTags/getConsults/getFaq/getCompany`。`lib/content/schema.ts` が zod の型定義、`index.ts` の `parseContent` が型・ID重複・タグとサービス参照を検証する。サービスは ai/it/web/security/advisor/team 順に返す。ID は固定値で、文言から生成しない。相談の ID は c01〜c18。
+
+編集時は `docs/design/canvas/` の確定文面だけを JSON に転記し、既存 ID を維持する。料金は仮値 `[ 〇万円〜 ]` 等を保持する。beforeAfter はラベルと前後の見出し・各カード内の表示文字列を保存し、画面や動きは #126 が担当する。会社概要は許可した8項目だけを受け付け、余分なキーはエラーにする。
+
+`pnpm build` は最初に `scripts/validate-content.mts` を実行する。ページ未実装でも全 JSON を取得関数と同じ検証に通し、不正なら Next.js のビルド前に終了する。通常テストに加え `pnpm exec vitest run --config tests/scenarios/vitest.config.mts tests/scenarios/issue-120 --reporter=default` で合格シナリオを実行する。
+
+2026-12-25 大野決定: 各相談の `isPick: boolean` でスマホ先頭5件を指定する。キャンバスの c01・c03・c06・c07・c12 が true、それ以外は false。将来選び直す際も5件にする。表示の開閉は #125 が担当する。サービス6件・タグ8種・相談18件、beforeAfter各3項目・流れ4件はスキーマで件数を検証する。件数を変えるときは仕様とスキーマを一緒に更新する。
