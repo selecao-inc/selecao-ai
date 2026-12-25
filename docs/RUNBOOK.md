@@ -59,7 +59,7 @@ pbcopy < /dev/null
 - Preview の取得は GitHub Deployments / statuses を使う。2026-11-27、Codex が deployments API（per_page=3）を取得した結果は空配列だった。設定の無効化が原因とまでは断定しない。`infra/main.tf` の `git_provider_options.create_deployments=true` を HCP で反映し、新しい deployment で GitHub への投稿と実際の環境名が Preview / Production に一致することを確認する。実データは fixture に反映する。既存 deployment の履歴が遡って作られるとは扱わない。投稿がない場合は別 URL に代替せず停止する。
 - 今回のローカル検証には実鍵・実 Vercel Preview・HCP apply を使わない。実サービスでの受け入れ結果は未確認として別途追記する。
 
-ローカル検証は Node / pnpm を `package.json` の版にそろえる。初回は `pnpm exec playwright install chromium` を実行してから通常の検証コマンドを実行する（CI は Chromium をインストールする）。Terraform は `versions.tf` の固定版で次を実行する。`terraform test` は全 provider を mock にし、鍵なし・既存キー・予約キー・空の鍵の4ケースを plan だけで検査する。実鍵の復号や HCP への plan / apply は行わない。
+ローカル検証は Node / pnpm を `package.json` の版にそろえる。初回は `pnpm exec playwright install chromium` を実行してから通常の検証コマンドを実行する（CI は Chromium をインストールする）。Terraform は `versions.tf` の固定版で次を実行する。`terraform test` は全 provider を mock にし、鍵なし・環境別キー・予約キー・空の鍵・環境内の予約キー誤配置の5ケースを plan だけで検査する。実鍵の復号や HCP への plan / apply は行わない。
 
 2026-11-27、Codex が Node 24.22.2 / pnpm 10.28.0 で install・lint・typecheck・test（7ファイル116件）を exit 0 で確認。実 Chromium で別 origin への redirect に header が漏れないことも含む。build は既存 Next.js 16.4.3 の脆弱性警告で初回 exit 1、同じコマンドの再実行は警告付き exit 0。依存更新は今回に含めていない。Terraform 1.16.6 の fmt / validate、mock test 4件、workflow の actionlint も成功した。実鍵・Vercel Preview の実アクセス・HCP apply・必須化の受け入れは未実施。
 
@@ -466,7 +466,22 @@ Vercel の Domains 画面で両ドメインが「Valid Configuration」になり
 
 ## 環境変数の追加・削除（SOPS）
 
-対象は `infra/main.tf` の `vercel_project_environment_variable.secret`。フラットな key/value を `production` と `preview` の両方に設定する。環境別の値・`development` の投入は未対応なので、必要なら別 Issue で設計する。HCP 自体の認証変数の更新とは区別する（[infra/README](../infra/README.md#初回セットアップ済みissue-2)）。
+対象は `infra/main.tf` の `vercel_project_environment_variable.secret`。SOPS の production / preview マップをそれぞれ単一 target に設定する。同名キーも環境ごとに別値とし、共有 fallback・development はない。省略環境と空マップは0件、未知環境・不正構造は拒否する。CI 予約キーはトップレベルのまま GitHub 専用。形式と #40 の期待 plan・旧 state の移行判断は [infra/README](../infra/README.md#40-の移行と担当範囲) を参照。HCP 自体の認証変数の更新とは区別する。
+
+#40 は仕組みだけを追加し、実キー・値は追加しない（2026-12-24 大野決定）。CONTACT_TO の旧契約とダミー検査は維持。採用キー名・用途別配布・CONTACT_TO 廃止要否は #133 で人が決める。旧契約では SMTP_USER / SMTP_APP_PASSWORD / CONTACT_FROM / CONTACT_TO は production 専用、Preview は送信無効、CONTACT_SEND_ENABLED は後続 API が文字列 true の場合だけ有効とし未設定は無効。
+
+### #40 の既存 NOTION_TOKEN の移行（人が1回行う）
+
+2026-12-24、大野が既存 NOTION_TOKEN を production のみへ配ると決定した。対象 Issue の作業ブランチのリポジトリルートから、次を大野自身のターミナルで実行する。AI は復号・値の取得・移動をしない。ターミナルの記録やエディタのバックアップに平文を残さず、値をチャットに貼らない。
+
+```bash
+cd infra
+SOPS_AGE_KEY_FILE="$HOME/.config/sops/age/keys.txt" sops secrets.enc.yaml
+```
+
+開いたエディタの中でだけ、既存のトップレベル NOTION_TOKEN の行を production マップの内側へ移す（値の文字列はそのまま、2スペース字下げ）。preview は空マップ `{}` を置く。CI 予約キーは既存のトップレベルのまま、値も変更しない。NOTION_TOKEN のトップレベルの行は残さない。他のキーは追加しない。保存して終了すると SOPS が再暗号化する。平文の例や値は出力しない。
+
+作業後は「SOPS 編集完了」とだけ返し、commit/push は担当 Codex に任せる。担当はキー名・階層と暗号化状態だけを確認し、値や暗号文をログに表示しない。編集失敗や未知のキーがあれば止める。旧 state アドレスは main.tf の moved ブロックで引き継ぐので、手元で terraform state mv / apply は行わない。期待 plan は追加0・変更1・削除0、既存 NOTION_TOKEN の target から preview だけを除く。大野が HCP の対象 SHA の画面で確認する。
 
 ### 前提と編集
 
@@ -481,10 +496,10 @@ git diff --check
 git diff -- infra/secrets.enc.yaml
 ```
 
-- 追加：SOPS が開いたエディタ内に必要なキーと文字列値を追加し保存する。キー名は plan に出るため秘密を含めない。秘密値をブラウザへ公開する `NEXT_PUBLIC_` には入れない。
+- 追加：人が SOPS エディタ内の承認済みの環境マップにキーと文字列値を追加し保存する。本番資格情報を Preview へ複製しない。キー名は plan に出るため秘密を含めない。秘密値をブラウザへ公開する `NEXT_PUBLIC_` には入れない。
 - 削除：アプリが参照していないことを確認し、対象キーの行を SOPS のエディタで削除する。利用中なら先に参照を取り除く PR を反映し、新しいデプロイを確認してから削除する。
 - 保存後の差分で値が `ENC[...]` であることを確認する。平文の YAML を保存・追加しない。暗号化ファイル自体や SOPS メタデータを手作業で削除しない。
-- 最後のキーを削除する場合も、既存 M1 と同じ「データが空で SOPS メタデータがあるファイル」を維持する。使用する SOPS で空データを保存できるかは未検証。保存できない場合は作業を止め、ダミーキーを入れず対応方法を確認する。
+- 環境の最後のキーを削除したら空マップを維持できる。CI 予約キーは移動しない。全データを空にする場合に SOPS で保存できるかは未検証。保存できない場合は作業を止め、ダミーキーを入れず対応方法を確認する。
 
 ### レビューと反映
 

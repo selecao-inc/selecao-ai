@@ -114,3 +114,9 @@ README は設計書・マイルストーンの管理先として Notion を挙�
 `app/privacy/page.tsx` は `docs/design/canvas/Privacy.dc.html` の10章を転記する。リンクは実際の問い合わせ URL に置き換える。外部サービスや解析の追加処理は行わない。`app/not-found.tsx` は存在しない URL の案内と6つの導線を表示する。スマホの主要ページリンクは2列とする。
 
 2026-12-25 大野決定（Issue #127・PR #180 コメント）: FAQ 7件と現行の privacy 原稿を先に公開する。制定日はマージ日の JST 日付を入れ、そのコミットもレビューと CI を通す（現在の予定日は2026年12月25日。日付をまたぐ場合は更新して再検証する）。専門家確認は #129 の問い合わせフォーム公開前の条件とし、控えの第3・4・6章の Cookie 同意・GA/GTM と実際の機能の整合もそのときに確認する。解析機能は M3 の対象で、この PR では追加しない。専門家確認を済ませたという記録はない。
+
+### サービス一覧（Issue #125）
+
+`/services` は既存の content loader からサービス6件・相談18件・タグを取得する静的ページ。`components/services/ServiceLink.tsx` は確定デザインの `.ds-svc` に対応し、#126 の関連サービスでも利用できる。services 配下の layout は新設せず、ルートの Header / Footer を共用する。`.ds-ba`・`.ds-chips`・`.ds-steps`・`.ds-prices` は一覧では使わず #126 の担当範囲とする。
+
+相談の開閉だけを `ConsultList` のクライアント状態に持ち、760px 以下ではデータの `isPick` 5件を先頭に表示する。PC は常にデータ順の18件。案内先は相談→タグ→サービスの参照を利用し、リンクに `data-track` と `data-consult` を付ける。ページ固有の見出し・説明は `docs/design/canvas/Services.dc.html` に従う。依存追加なし。

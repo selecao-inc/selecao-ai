@@ -33,10 +33,11 @@
 
 - 状態：採用済み（M1 はサイト用の値なし）
 - 背景：秘密情報を平文でリポジトリに置かず、Vercel の環境変数投入を構成管理する。
-- 決定：`infra/secrets.enc.yaml` を SOPS / age で暗号化し、HCP の Sensitive 変数 `SOPS_AGE_KEY` で復号。キーごとに Vercel の `production` / `preview` へ同じ値を設定する。
+- 決定：`infra/secrets.enc.yaml` を SOPS / age で暗号化し、HCP の Sensitive 変数 `SOPS_AGE_KEY` で復号。#40 で production / preview の文字列マップを環境ごとに単一 target へ配る。環境・キー名だけから安定 ID を作り、値は sensitive を維持。未知環境・不正構造は拒否し、共有 fallback と development は設けない。既存のトップレベル CI 予約キーは GitHub 専用として維持する。
 - 理由：暗号化済みファイルの変更を PR で扱い、手動の環境変数設定との乖離を避ける。
-- 影響：キー名は秘密ではない前提。復号値は Terraform state に残る。環境別の値や `development` は現行定義にない。鍵管理・追加の前提は [infra/README](../infra/README.md#秘密情報の追加手順)、追加・削除の運用は [RUNBOOK](RUNBOOK.md#環境変数の追加削除sops) を参照。
+- 影響：キー名は秘密ではない前提。復号値は Terraform state に残る。2026-12-24 の大野決定により #40 は仕組みだけを実装し、実キー・値を追加しない。CONTACT_TO の旧契約とダミー検査を維持し、採用名・用途別配布・廃止要否は #133 で人が決める。鍵管理・移行の前提は [infra/README](../infra/README.md#秘密情報の追加手順)、追加・削除の運用は [RUNBOOK](RUNBOOK.md#環境変数の追加削除sops) を参照。
 - 根拠：`infra/main.tf`、`infra/.sops.yaml`、`infra/README.md`、[Issue #2](https://github.com/selecao-inc/selecao-ai/issues/2)。
+- #40 の移行決定（2026-12-24、大野）：既存 NOTION_TOKEN は production だけに配り、Preview から外す。人が SOPS 内の既存値を production.NOTION_TOKEN へ移し、Terraform の moved ブロックで旧アドレスを引き継ぐ。期待 plan は追加0・変更1・削除0（実 state と対象 SHA の HCP plan は人が確認）。新しいキー・値は発行せず、採用キー名と CONTACT_TO の廃止要否は引き続き #133 で決める。
 
 ## ADR-005: リポジトリの指示は AGENTS.md のみ
 
