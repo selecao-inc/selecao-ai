@@ -12,6 +12,12 @@ BotID Basic は `instrumentation-client.ts` で POST の保護を登録し、ル
 
 実ルートの送り先は未接続で必ず失敗する `unavailableSinks`。架空の登録成功を返さない。`createMockContactSinks()` はテスト専用で、実ルートから使用しない。実APIの実装・結線は #130〜#133 の範囲。build とテストに実際の認証情報・外部送信は不要。画面は #129 が担当するため、この PR に画面・スクリーンショットはない。
 
+## 問い合わせの Notion 登録（Issue #130）
+
+`lib/contact/notion.ts` の `createNotionSink({ token, dataSourceId, fetch?, now? })` が `ContactSinks["notion"]` を作る。Notion「案件・契約先」DB のデータソースへ `POST https://api.notion.com/v1/pages`（`Notion-Version: 2025-09-03`、親は `data_source_id`）で1行だけ作り、応答の `url` を `{ url }` として返す。項目は Issue #130 のコメントの表どおり。名称は「【Web】会社名」、会社名が空なら「【Web】お名前」（2026-12-25 の大野決定）。プラットフォーム＝Webサイト、ステータス＝問い合わせ、問い合わせ日は送信時刻を `+09:00` で書く。流入元は UTM と参照元を `キー: 値` の行で1つのテキストにまとめる。
+
+入力は rich_text の `text.content` にだけ入れ、Notion の書式として解釈させない（2000文字ごとに分割）。空の任意項目は送らない。相談サービス・きっかけはフォームの選択肢と照合し、一致しなければ送らずに失敗する（Notion に新しい選択肢を作らないため）。トークンかデータソース ID が空なら通信しない。10秒で打ち切り、HTTP 失敗・通信失敗・`url` のない応答はすべて固定文言の Error にして再送しない。ログは出さない。環境変数の名前と `app/api/contact/route.ts` への結線は #133 の範囲で、この時点の実ルートは `unavailableSinks` のまま。実際の Notion への通信は未確認（モックのみ）。
+
 M1 の基盤と M2 のデザインの基盤・トップページの構成。根拠は [AGENTS.md](../AGENTS.md)、[package.json](../package.json)、[Next.js 設定](../next.config.ts)、[infra](../infra/README.md)、[CI](../.github/workflows/ci.yml)。外部サービスの実設定をこの文書作成時に再確認したものではない。
 
 ## 構成図
