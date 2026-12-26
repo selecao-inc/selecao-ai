@@ -80,7 +80,7 @@ jobs:
         working-directory: .scenario-work/subject
       # base の固定版・SHA256 を使用。head の指定や認証設定を使わない。
       - run: node .github/scripts/setup-terraform.mts .scenario-work/terraform
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           name: scenario-plan
           path: .scenario-work
@@ -119,7 +119,7 @@ jobs:
       # base の固定依存だけを使う。head の install・設定は実行しない。
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           name: scenario-plan
           path: .scenario-work
@@ -157,11 +157,11 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: package.json
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           name: scenario-plan
           path: .scenario-work
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         if: needs.plan.outputs.preview == 'true' || needs.plan.outputs.vitest == 'true'
         with:
           pattern: scenario-result-*
