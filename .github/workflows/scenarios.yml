@@ -46,7 +46,7 @@ jobs:
         run: node .github/scripts/scenario-runner.mts plan .scenario-work/subject .scenario-work/plan.json
         env:
           GITHUB_TOKEN: ${{ github.token }}
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: scenario-plan
           path: .scenario-work/plan.json
@@ -87,7 +87,7 @@ jobs:
       - run: node .github/scripts/scenario-runner.mts run .scenario-work/subject .scenario-work/plan.json vitest .scenario-work/vitest.json
         env:
           SCENARIO_TERRAFORM_BINARY: ${{ github.workspace }}/.scenario-work/terraform/terraform
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: scenario-result-vitest
           path: .scenario-work/vitest.json
@@ -127,7 +127,7 @@ jobs:
         env:
           PREVIEW_ORIGIN: ${{ needs.plan.outputs.origin }}
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: scenario-result-preview
           path: .scenario-work/preview.json
