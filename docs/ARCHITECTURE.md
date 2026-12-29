@@ -127,7 +127,28 @@ layout の担当範囲: #119 は書体・`metadata` の `title`・`description`�
 
 ## Notion の位置付け
 
-README は設計書・マイルストーンの管理先として Notion を挙げている。Notion CMS を本命とする方針は [ADR-006](DECISIONS.md#adr-006-notion-cms-を本命とする) に記録するが、現時点で SDK・データ取得・再ビルド連携は実装されていない。構成図に CMS の通信経路は含めない。Notion 更新は Issue #7 の別担当作業。
+README は設計書・マイルストーンの管理先として Notion を挙げている。Notion CMS を本命とする方針は [ADR-006](DECISIONS.md#adr-006-notion-cms-を本命とする) に記録する。お知らせの取得層は下の「お知らせの取得（Issue #121）」にある。本番の鍵の配布は #133 で済んだが、使う画面（#124・#128）はまだで、実際の Notion への通信は未確認。そのため構成図に CMS の通信経路はまだ含めない。Notion 更新は Issue #7 の別担当作業。
+
+## お知らせの取得（Issue #121）
+
+Notion の「お知らせ」DB（データソース ID `43ea3f4b-617d-8178-b04f-000bf610cab1`。項目は [RUNBOOK](RUNBOOK.md#お知らせの更新notion)）から、画面（#124・#128）が使う形に変換して返す。画面は持たない。
+
+| ファイル | 役割 |
+|---|---|
+| `lib/news/index.ts` | 入口。`listNews()`（公開中を新しい順）・`getNews(slug)`（無ければ `null`）は `"use cache"` と `cacheLife({ revalidate })` でキャッシュする。`revalidate = 3600` はここだけで定義する（Cache Components が有効なので、ページの route segment config にはしない）。`createNewsReader({ environment, token, source })` は取得元を差し替えられる中身で、公開関数もこれを通す |
+| `lib/news/convert.ts` | Notion の応答の検証と変換（zod）。型 `NewsItem`・`Block`・`RichText` |
+| `lib/news/notion.ts` | Notion API（`Notion-Version: 2025-09-03`）を `fetch` で呼び、カーソルをたどって全件を返す。失敗は状態コードだけの例外にする |
+| `lib/news/mock.ts` | 鍵が無い非本番で使うモック12件（文面は【仮】）。本物と同じ変換を通す |
+
+- **返すもの**: `NewsItem = { slug, title, date, category: "お知らせ", summary, blocks }`。`date` は JST の `+09:00` 付き ISO 8601（日付だけの公開日は JST の 0 時）。`summary` は「概要」、空なら本文の冒頭で、120字まで
+- **出さない行**: 「公開」が true でない行（通信先で絞り、返ったデータでもう一度除く）、スラッグが半角英小文字・数字・ハイフンでない行、タイトル・公開日が無い行、カテゴリが「お知らせ」でない行。同じスラッグが複数あれば公開日が新しいほうだけ
+- **文字**: rich_text は `type: "text"` だけを使い、メンション（人・ページ・日付）と数式は本文・タイトル・概要から捨てる（社内の名前を公開しないため）。`NOTION_TOKEN` は前後の空白を除き、途中に空白・改行・制御文字があれば通信せずに固定の文言で止める（鍵が例外の文言に入らないため）
+- **本文**: 段落・見出し1〜3・箇条書き・番号付きの6種だけを `{ type, richText: [{ text, bold, href? }] }` にする。生 HTML・埋め込み・未知の種類は捨てる。リンクは URL として解釈でき、`https:`・`http:`・`mailto:` のものだけを残す（`javascript:`・`data:` や相対パスは文字だけ残してリンクを外す）。入れ子の子ブロックは取らない。HTML への描画は #128 の責務
+- **環境と鍵**: `VERCEL_ENV` を優先し、Vercel の外（ローカル・CI の `next build`）は development、Vitest は test として扱う。鍵 `NOTION_TOKEN` はサーバー側だけで読む。本番で鍵が無ければ例外でビルドを止め、本番以外で鍵が無ければモックを返す（通信しない）。`NOTION_TOKEN` は #133 で本番だけに配るキーとして採用済み。データソース ID は定数 `NEWS_DATA_SOURCE_ID` で、環境変数にはしない（#133 の節）
+- **失敗時**: 取得の失敗は空データにせず例外のまま返す。ビルド中ならビルドが失敗し、ISR の再生成中なら前回生成したページが出続ける（2026-12-25 大野決定。実配信での確認は #128 以降）
+- **回数制限**: Notion の制限（平均 3 回/秒）に向けて、一覧の本文は1件ずつ順に取り、同時の通信数を1に抑える。間隔の制御はしないため、応答が速ければ超え得る。超えたときの 429 は例外として伝わる。実通信を始めるとき（#128 の本番反映）に、記事数に応じて間隔の制御が要るかを確かめる
+
+テストは `tests/news.test.ts`（日付・スラッグ・リンクの許可・概要・重複・モックの形・通信のカーソルと失敗）。合格シナリオは `pnpm exec vitest run --config tests/scenarios/vitest.config.mts tests/scenarios/issue-121 --reporter=default`（#120 と同じ。設定の reporter を使うときは `SCENARIO_REPORT` に出力先が要る）。
 
 ## 文章データ（Issue #120）
 
@@ -192,4 +213,4 @@ Notion は `NOTION_TOKEN` と `CONTACT_NOTION_DATA_SOURCE_ID` を使う。片方
 
 Terraform は上記5キーと `CONTACT_SEND_ENABLED` の計6キーが preview マップにあれば、値が false や空文字でも `data.sops_file.secrets` の postcondition で拒否する。production マップから既存の単一 target resource へ配る。フラグも SOPS の production マップに置き、実値は大野が投入する。SOPS の実ファイルは AI が変更・復号しない。
 
-#121 の作業コピーではお知らせ取得層も `NOTION_TOKEN` を参照し、`NEWS_DATA_SOURCE_ID` は定数なので追加のお知らせ用キーは不要（未マージのコピーの確認のためマージ時に再確認）。Firewall の回数制限は費用のため今回は対象外（Issue #133 の大野の3回目の決定）。実 HCP plan/apply・本番送信の検証はモック検証とは別で、人が行う。
+#121 の作業コピーではお知らせ取得層も `NOTION_TOKEN` を参照し、`NEWS_DATA_SOURCE_ID` は定数なので追加のお知らせ用キーは不要（#121 のマージ時に再確認し、一致した）。Firewall の回数制限は費用のため今回は対象外（Issue #133 の大野の3回目の決定）。実 HCP plan/apply・本番送信の検証はモック検証とは別で、人が行う。
