@@ -54,7 +54,7 @@ function currentEnvironment(): Environment {
 }
 
 function defaultReader(): NewsReader {
-  // 鍵はサーバー側だけで読む（NEXT_PUBLIC_ にしない）。変数名は #133 で確定する
+  // 鍵はサーバー側だけで読む（NEXT_PUBLIC_ にしない）。本番だけに配る（#133）
   const token = process.env.NOTION_TOKEN || undefined;
   return createNewsReader({ environment: currentEnvironment(), token, source: notionSource(token ?? "") });
 }

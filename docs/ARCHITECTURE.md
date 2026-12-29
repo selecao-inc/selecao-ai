@@ -1,5 +1,37 @@
 # ARCHITECTURE
 
+## Slack 通知（Issue #131）
+
+`lib/contact/slack.ts` の `createSlackSink({ webhookUrl, fetch })` は `ContactSinks["slack"]` を返す。会社名・お名前・種別と #130 の `registration.url` だけを JSON で1回 POST する。本文・連絡先は送らない。特殊記法をエスケープし、メンション・書式・リンク展開を有効にしない。未設定・空文字の URL なら送らない。
+
+通信失敗・非2xxは秘密値や外部エラー原文を含まないエラーで reject し、ログ出力・再送は行わない。main の判断で timeout は `SLACK_TIMEOUT_MS` の1か所に5秒と定義し、abort する。Slack の応答待ちで受付の応答が遅れすぎないため。環境変数から実ルートへの結線は末尾の #133 の節を参照。実送信は未確認で、検証は注入した fetch のモックだけを使う。
+
+## 問い合わせ受付 API（Issue #42）
+
+`POST /api/contact` は Node 環境で動作する。`lib/contact/schema.ts` を #129 の画面と共用し、JSON だけを受け付け、実際に読んだ本文を32 KiBで打ち切る。origin は `https://selecao.ai` と完全一致するものだけを許可する。
+
+入力のキーは `name`・`email`・`phone`・`company`・`website`・`source`・`topic`・`message`・`privacyConsent`・`honeypot`・`utmSource`・`utmMedium`・`utmCampaign`・`utmTerm`・`utmContent`・`referrer`。長さ上限と選択肢はスキーマを正とし、2026-12-25 の Issue #42 の大野決定とキャンバスを反映する。未知のキーは送り先へ渡さない。任意欄は省略・空文字を許す。
+
+BotID Basic は `instrumentation-client.ts` で POST の保護を登録し、ルートの `checkBotId()` と対にする。layout と共通部品は変更しない。送信無効・Preview・bot・検証不能・バイパスでは送り先を呼ばない。HTTP 契約は JSON 不正400、origin/bot403、本文過大413、形式415、入力422、送信無効/検証不能/登録障害503、登録成功後だけ200。応答は入力を含まない `{ ok: boolean }` と `Cache-Control: no-store`。
+
+差し替え口は `lib/contact/sinks.ts` の `ContactSinks`。`notion(submission)` は `{ url: string }` を返し、完了後に `slack(submission, registration)` と `mail(submission)` を各1回実行する。後続の失敗は成功応答を変えず、再送しない。ログはサーバーで発行する request ID・結果分類・所要時間だけ。フォーム値・外部エラー原文・秘密値を保存/ログ出力しない。
+
+実ルートは有効時に既存の実サービスの送り先を組み立て、送信無効・Preview のときだけ `unavailableSinks` を使う（詳細は #133 の節）。架空の登録成功を返さない。`createMockContactSinks()` はテスト専用で、実ルートから使用しない。実APIは #130〜#132、結線は #133 で実装。build とテストに実際の認証情報・外部送信は不要。画面は #129 が担当するため、この PR に画面・スクリーンショットはない。
+
+## 問い合わせの Notion 登録（Issue #130）
+
+依存は足さず、合格シナリオ（#144）の入口どおり `fetch` を注入して呼ぶ。`lib/contact/notion.ts` の `createNotionSink({ token, dataSourceId, fetch?, now? })` が `ContactSinks["notion"]` を作る。Notion「案件・契約先」DB のデータソースへ `POST https://api.notion.com/v1/pages`（`Notion-Version: 2025-09-03`、親は `data_source_id`）で1行だけ作り、応答の `url` を `{ url }` として返す。項目は Issue #130 のコメントの表どおり。名称は「【Web】会社名」、会社名が空なら「【Web】お名前」（2026-12-25 の大野決定）。プラットフォーム＝Webサイト、ステータス＝問い合わせ、問い合わせ日は送信時刻を `+09:00` で書く。流入元は UTM と参照元を `キー: 値` の行で1つのテキストにまとめる。
+
+入力は rich_text の `text.content` にだけ入れ、Notion の書式として解釈させない（2000文字ごとに分割し、サロゲートペアの途中では切らない）。空の任意項目は送らない。相談サービス・きっかけはフォームの選択肢と照合し、一致しなければ送らずに失敗する（Notion に新しい選択肢を作らないため）。トークンかデータソース ID が空なら通信しない。10秒で打ち切り、HTTP 失敗・通信失敗・`url` のない応答はすべて固定文言の Error にして再送しない。ログは出さない。環境変数から実ルートへの結線は末尾の #133 の節を参照。実際の Notion への通信は未確認（モックのみ）。受付はメール254文字・Webサイト2048文字まで通すが、Notion の上限はメール200文字・URL 2000文字。超えた値は該当の項目に入れず、備考の末尾に空行を挟んで「メール: 値」「Webサイト: 値」の行で残し、登録は失敗させない（Issue #42 の大野決定・4回目）。流入元の行書式は Issue #42 の大野決定・3回目で承認済み（3回目の上限の変更は4回目で延期）。
+
+## 自動返信メール（Issue #132）
+
+`lib/contact/mail.ts` の `createMailSink({ sendMail })` は `ContactSinks["mail"]` を返し、入力されたメールアドレスだけに固定文の受付メールを1回送る。件名・本文は PRD「自動返信メール」の固定文の末尾に送信専用の案内を加えたもの（2026-12-22 大野決定、2026-12-25 訂正）。送信者が書いた内容（お名前を含む）は載せず、HTML 版は付けない。From は `株式会社セレソン <no-reply@selecao.ai>`、Reply-To は `info@selecao.ai`。
+
+`createGmailSendMail({ user, pass })` は Gmail SMTP（`smtp.gmail.com:465`、接続時から TLS、証明書検証あり、接続・挨拶・無通信・DNS の待ちをそれぞれ10秒で打ち切る）の送信手段を作る。認証は `yusuke.ohno@selecao.ai` とこのサイト専用のアプリパスワード、From は別名を使う。user・pass のどちらかが未設定・空文字なら送信手段を作らず、sink は何も送らずに終わる。nodemailer のログは無効にし、送信失敗は原文を含まない一定のエラーで reject する。自動再送・宛先ごとの送信回数の制限はしない（制限は M2 では作らない。2026-12-25 大野決定）。
+
+環境変数から実ルートへの結線は末尾の #133 の節を参照。実送信は未確認で、検証は注入した `sendMail` と nodemailer のモックだけを使う。
+
 M1 の基盤と M2 のデザインの基盤・トップページの構成。根拠は [AGENTS.md](../AGENTS.md)、[package.json](../package.json)、[Next.js 設定](../next.config.ts)、[infra](../infra/README.md)、[CI](../.github/workflows/ci.yml)。外部サービスの実設定をこの文書作成時に再確認したものではない。
 
 ## 構成図
@@ -28,7 +60,7 @@ HCP の VCS 連携は [infra/README.md のセットアップ記録](../infra/REA
 | Vercel | Next.js のビルド・配信、Git 連携。本番ブランチは `main`、`www` は apex へ 308 転送 | `infra/main.tf` |
 | お名前.com | `selecao.ai` の DNS を手作業で管理。Web 用と既存メール用のレコードを保持 | `RUNBOOK.md` の DNS 節（Terraform 管理外） |
 
-HCP の認証用環境変数と、サイトへ渡す環境変数は別物。HCP の認証・復号鍵は Sensitive 変数、サイト用の値は `infra/secrets.enc.yaml` に暗号化して保存する。Terraform が復号し、同じ値を Vercel の `production` / `preview` に設定する（`development` は対象外）。キー名は公開可能な前提。復号後の値は state に含まれるため、state の閲覧権限も制限する。
+HCP の認証用環境変数と、サイトへ渡す環境変数は別物。HCP の認証・復号鍵は Sensitive 変数、サイト用の値は `infra/secrets.enc.yaml` に暗号化して保存する。Terraform が復号し、環境ごとの値を Vercel の対応する単一 target（`production` / `preview`）に設定する（`development` は対象外）。キー名は公開可能な前提。復号後の値は state に含まれるため、state の閲覧権限も制限する。
 
 ## アプリと技術選定
 
@@ -95,7 +127,7 @@ layout の担当範囲: #119 は書体・`metadata` の `title`・`description`�
 
 ## Notion の位置付け
 
-README は設計書・マイルストーンの管理先として Notion を挙げている。Notion CMS を本命とする方針は [ADR-006](DECISIONS.md#adr-006-notion-cms-を本命とする) に記録する。お知らせの取得層は下の「お知らせの取得（Issue #121）」にあるが、使う画面（#124・#128）と本番の鍵の配線（#133）はまだで、実際の Notion への通信は未確認。そのため構成図に CMS の通信経路はまだ含めない。Notion 更新は Issue #7 の別担当作業。
+README は設計書・マイルストーンの管理先として Notion を挙げている。Notion CMS を本命とする方針は [ADR-006](DECISIONS.md#adr-006-notion-cms-を本命とする) に記録する。お知らせの取得層は下の「お知らせの取得（Issue #121）」にある。本番の鍵の配布は #133 で済んだが、使う画面（#124・#128）はまだで、実際の Notion への通信は未確認。そのため構成図に CMS の通信経路はまだ含めない。Notion 更新は Issue #7 の別担当作業。
 
 ## お知らせの取得（Issue #121）
 
@@ -111,9 +143,9 @@ Notion の「お知らせ」DB（データソース ID `43ea3f4b-617d-8178-b04f-
 - **返すもの**: `NewsItem = { slug, title, date, category: "お知らせ", summary, blocks }`。`date` は JST の `+09:00` 付き ISO 8601（日付だけの公開日は JST の 0 時）。`summary` は「概要」、空なら本文の冒頭で、120字まで
 - **出さない行**: 「公開」が true でない行（通信先で絞り、返ったデータでもう一度除く）、スラッグが半角英小文字・数字・ハイフンでない行、タイトル・公開日が無い行、カテゴリが「お知らせ」でない行。同じスラッグが複数あれば公開日が新しいほうだけ
 - **本文**: 段落・見出し1〜3・箇条書き・番号付きの6種だけを `{ type, richText: [{ text, bold, href? }] }` にする。生 HTML・埋め込み・未知の種類は捨てる。リンクは URL として解釈でき、`https:`・`http:`・`mailto:` のものだけを残す（`javascript:`・`data:` や相対パスは文字だけ残してリンクを外す）。入れ子の子ブロックは取らない。HTML への描画は #128 の責務
-- **環境と鍵**: `VERCEL_ENV` を優先し、Vercel の外（ローカル・CI の `next build`）は development、Vitest は test として扱う。鍵 `NOTION_TOKEN` はサーバー側だけで読む。本番で鍵が無ければ例外でビルドを止め、本番以外で鍵が無ければモックを返す（通信しない）。変数名の確定と Vercel への配線は #133
+- **環境と鍵**: `VERCEL_ENV` を優先し、Vercel の外（ローカル・CI の `next build`）は development、Vitest は test として扱う。鍵 `NOTION_TOKEN` はサーバー側だけで読む。本番で鍵が無ければ例外でビルドを止め、本番以外で鍵が無ければモックを返す（通信しない）。`NOTION_TOKEN` は #133 で本番だけに配るキーとして採用済み。データソース ID は定数 `NEWS_DATA_SOURCE_ID` で、環境変数にはしない（#133 の節）
 - **失敗時**: 取得の失敗は空データにせず例外のまま返す。ビルド中ならビルドが失敗し、ISR の再生成中なら前回生成したページが出続ける（2026-12-25 大野決定。実配信での確認は #128 以降）
-- **回数制限**: Notion の制限（平均 3 回/秒）に向けて、一覧の本文は1件ずつ順に取り、同時の通信数を1に抑える。間隔の制御はしないため、応答が速ければ超え得る。超えたときの 429 は例外として伝わる。実通信の前（#133）に、記事数に応じて間隔の制御が要るかを確かめる
+- **回数制限**: Notion の制限（平均 3 回/秒）に向けて、一覧の本文は1件ずつ順に取り、同時の通信数を1に抑える。間隔の制御はしないため、応答が速ければ超え得る。超えたときの 429 は例外として伝わる。実通信を始めるとき（#128 の本番反映）に、記事数に応じて間隔の制御が要るかを確かめる
 
 テストは `tests/news.test.ts`（日付・スラッグ・リンクの許可・概要・重複・モックの形・通信のカーソルと失敗）。合格シナリオは `pnpm exec vitest run --config tests/scenarios/vitest.config.mts tests/scenarios/issue-121 --reporter=default`（#120 と同じ。設定の reporter を使うときは `SCENARIO_REPORT` に出力先が要る）。
 
@@ -140,3 +172,26 @@ Notion の「お知らせ」DB（データソース ID `43ea3f4b-617d-8178-b04f-
 `/services` は既存の content loader からサービス6件・相談18件・タグを取得する静的ページ。`components/services/ServiceLink.tsx` は確定デザインの `.ds-svc` に対応し、#126 の関連サービスでも利用できる。services 配下の layout は新設せず、ルートの Header / Footer を共用する。`.ds-ba`・`.ds-chips`・`.ds-steps`・`.ds-prices` は一覧では使わず #126 の担当範囲とする。
 
 相談の開閉だけを `ConsultList` のクライアント状態に持ち、760px 以下ではデータの `isPick` 5件を先頭に表示する。PC は常にデータ順の18件。案内先は相談→タグ→サービスの参照を利用し、リンクに `data-track` と `data-consult` を付ける。ページ固有の見出し・説明は `docs/design/canvas/Services.dc.html` に従う。依存追加なし。
+
+## セキュリティヘッダー（Issue #122）
+
+2026-12-25 の大野決定に従い、`next.config.ts` の `headers()` で全経路（404 を含む）に固定ヘッダーを付ける。proxy と nonce は使わず、静的生成・ISR を維持する。
+
+- CSP: `script-src 'self' 'unsafe-inline'; frame-ancestors 'self'`。スクリプトの外部ホストは許可しない。Vercel BotID は自サイト経由で配信するため `'self'` で満たす。
+- Next.js のインラインスクリプトを動かすため `'unsafe-inline'` を許す。XSS があった場合に CSP で防げる範囲は nonce 方式より狭い。利用者の HTML は表示せず、お知らせも生 HTML を通さない（#121）前提で受け入れた決定。M3 の GTM・GA4 追加時に方式と許可元を見直す。現時点では両者の外部スクリプトを許可しない。
+- HSTS: `max-age=31536000`（1年）。サブドメインへの強制は追加しない。
+- Referrer-Policy: `strict-origin-when-cross-origin`。
+- Permissions-Policy: `camera=(), microphone=(), geolocation=()`（サイトが使わない機能を無効化）。
+- X-Content-Type-Options: `nosniff`。
+
+合格シナリオ `tests/scenarios/issue-122/` はトップからリンクで到達できる全ページと404のヘッダー、およびブラウザでの許可外スクリプトの拒否を確認する。通常の `pnpm test` とは別に実行する。画面の追加・変更はない。
+
+## #133 の環境配布と実ルート（2026-12-25）
+
+`app/api/contact/route.ts` は既存の `createNotionSink`・`createSlackSink`・`createGmailSendMail` / `createMailSink` を使い、リクエストごとに環境変数から送り先を作る。`CONTACT_SEND_ENABLED` が文字列 `true` のときだけ組み立て、Preview では組み立てない。handler の入力検証・BotID・送信無効503の判定は維持する。
+
+Notion は `NOTION_TOKEN` と `CONTACT_NOTION_DATA_SOURCE_ID` を使う。片方でも未設定・空文字なら登録せず503となり後続通知も行わない。Slack は `SLACK_WEBHOOK_URL` が未設定なら送らない。SMTP は `SMTP_USER`・`SMTP_APP_PASSWORD` の片方でも未設定なら送信手段を作らない。Slack・メールの鍵不足は該当通知を送らず、Notion 登録成功の200は維持する（#42 の成功定義と既存 sink の契約）。`CONTACT_TO` は採用しない。自動返信先は投稿者、From は mail.ts の定数を使う。
+
+Terraform は上記5キーと `CONTACT_SEND_ENABLED` の計6キーが preview マップにあれば、値が false や空文字でも `data.sops_file.secrets` の postcondition で拒否する。production マップから既存の単一 target resource へ配る。フラグも SOPS の production マップに置き、実値は大野が投入する。SOPS の実ファイルは AI が変更・復号しない。
+
+#121 の作業コピーではお知らせ取得層も `NOTION_TOKEN` を参照し、`NEWS_DATA_SOURCE_ID` は定数なので追加のお知らせ用キーは不要（#121 のマージ時に再確認し、一致した）。Firewall の回数制限は費用のため今回は対象外（Issue #133 の大野の3回目の決定）。実 HCP plan/apply・本番送信の検証はモック検証とは別で、人が行う。
