@@ -1,0 +1,36 @@
+/* トップの背景の会計ソフト画面の動き（AccountingScreen だけが使う。名前は home-fx- で始める）。元は docs/design/canvas/Main.dc.html の <style>（fx-*）。
+   12秒で1周し、行・金額・通知が順に現れる。動きはすべて「動きを減らす」設定のときに止める（no-preference のときだけ付ける）。
+   止めたときは全部を表示し、カーソルはボタンの上に置いたままにする。
+   CSS モジュール（*.module.css）にしないのは、next.config.ts の Turbopack の規則（*.css を Tailwind に通して *.css として扱う）で
+   モジュールとして読まれず、クラス名が undefined になるため */
+
+/* カーソルの位置はボタンの位置に合わせた px。左の一覧を隠す幅では、その幅（--cursor-shift）だけ左にずらす */
+.home-fx-cursor {
+  transform: translate(calc(485px - var(--cursor-shift, 0px)), 72px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-fx-b { animation: home-fx-b 12s ease-out infinite; }
+  .home-fx-c { animation: home-fx-c 12s ease-out infinite; }
+  .home-fx-d { animation: home-fx-d 12s ease-out infinite; }
+  .home-fx-e { animation: home-fx-e 12s ease-out infinite; }
+  .home-fx-f { animation: home-fx-f 12s ease-out infinite; }
+  .home-fx-g { animation: home-fx-g 12s ease-out infinite; }
+  .home-fx-bar { transform-origin: left center; animation: home-fx-bar 12s ease-out infinite; }
+  .home-fx-cursor { animation: home-fx-cursor 12s ease-in-out infinite; }
+}
+
+@keyframes home-fx-b { 0%, 13% { opacity: 0; transform: translateY(6px); } 19%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes home-fx-c { 0%, 25% { opacity: 0; transform: translateY(6px); } 31%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes home-fx-d { 0%, 39% { opacity: 0; transform: translateY(6px); } 45%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes home-fx-e { 0%, 49% { opacity: 0; transform: translateY(6px); } 55%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes home-fx-f { 0%, 63% { opacity: 0; transform: translateY(6px); } 69%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes home-fx-g { 0%, 77% { opacity: 0; transform: translateY(6px); } 83%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes home-fx-bar { 0%, 4% { transform: scaleX(0); } 18%, 92% { transform: scaleX(1); } 100% { transform: scaleX(1); opacity: 0; } }
+@keyframes home-fx-cursor {
+  0% { transform: translate(calc(620px - var(--cursor-shift, 0px)), 430px); }
+  5%, 10% { transform: translate(calc(250px - var(--cursor-shift, 0px)), 72px); }
+  34%, 40% { transform: translate(calc(370px - var(--cursor-shift, 0px)), 72px); }
+  58%, 64% { transform: translate(calc(485px - var(--cursor-shift, 0px)), 72px); }
+  85%, 100% { transform: translate(calc(640px - var(--cursor-shift, 0px)), 400px); }
+}
