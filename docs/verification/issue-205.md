@@ -1,6 +1,6 @@
 # Issue #205 修正・検証記録
 
-2026-12-29、Codex 実装担当。初回調査で停止後、main が #206 によるシナリオ追加を決定し、手元の実装を再開した。修正とローカル検証は実施済み。#206 取り込み後のシナリオ・必須 CI・Claude レビューは未完了。
+2026-12-29、Codex 実装担当。初回調査で停止後、main が #206 によるシナリオ追加を決定し、実装を再開した。#206 のシナリオ PR #208（`775b63cc6dc7ee73b18158b90a282f6963cc272d`）を main から取り込み済み。正式 CI と Claude レビューの結果は PR #207 に記録する。
 
 ## 再現
 
@@ -104,4 +104,12 @@ Node 24.22.3、install・lint・typecheck・test・build は exit 0（test: 21 f
 実行時だけ `.scenario-work/issue-205-local.config.mts` で baseURL を localhost に設定し、共通 fixture の必須入力には架空の vercel.app origin と `local-dummy` を使用した。秘密情報・外部通信・fixture の変更はない。
 これはローカルの動作検証で、正式な Preview CI の代わりではない。
 
-未完了: #206 マージ後の main 取り込み、#205 と全回帰の正式シナリオ CI、Claude 独立レビュー、必須 CI、マージ。取り込み・マージの直前に ORDER-CHECK を再送する。
+## #206 取り込み後の再検証
+
+main の取り込みは main から許可を受け、コンフリクトなく完了した。
+製品コード・回帰テスト・撮影画像は変更せず、シナリオ自体の編集もしていない。
+取り込みコミット `320b0d9056fb7cbe93704f5513e520c526e5bfc0` で install・lint・typecheck・test・build はすべて exit 0（21 files / 262 tests passed）。
+ビルド出力の6サービスの class undefined は引き続き0件。
+同じローカル接続方法で、取り込んだ #205 の12件と既存 #126 の36件を一緒に実行し、`48 passed (34.8s)`、exit 0。#205 の全6ページで配信 HTML・描画後 class・typing/caret/blink・5種類以上の動きの検査が成功した。
+
+未完了: #205 と全回帰の正式シナリオ CI、Claude 独立レビュー、必須 CI、マージ。マージの直前に ORDER-CHECK を再送する。
