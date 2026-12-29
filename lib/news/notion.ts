@@ -17,6 +17,8 @@ type Paged = { results: unknown[]; has_more: boolean; next_cursor: string | null
 
 export function notionSource(token: string, dataSourceId = NEWS_DATA_SOURCE_ID): NewsSource {
   async function call(path: string, init?: RequestInit): Promise<Paged> {
+    // 改行などが混じった鍵を fetch に渡すと、ヘッダー検証の例外文言に鍵がそのまま入る。先に固定の文言で止める
+    if (!/^[\x21-\x7e]+$/.test(token)) throw new Error("NOTION_TOKEN の形式が正しくありません（空白・改行・制御文字を含めない）");
     const response = await fetch(`${API}${path}`, {
       ...init,
       headers: { Authorization: `Bearer ${token}`, "Notion-Version": NOTION_VERSION, "Content-Type": "application/json" },

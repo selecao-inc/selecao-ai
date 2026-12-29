@@ -34,6 +34,12 @@ describe("変換", () => {
     expect(safeHref("/relative")).toBeUndefined();
   });
 
+  test("メンションと数式は本文・タイトルに出さない", () => {
+    const rich = [{ type: "text", plain_text: "本文" }, { type: "mention", plain_text: "@社内の人" }, { type: "equation", plain_text: "x^2" }];
+    expect(toBlocks([{ type: "paragraph", paragraph: { rich_text: rich } }])).toEqual([{ type: "paragraph", richText: [{ text: "本文", bold: false }] }]);
+    expect(toMeta(page({ タイトル: { title: [...rt("タイトル"), { type: "mention", plain_text: "@社内の人" }] } }))?.title).toBe("タイトル");
+  });
+
   test("rich_text の無い許可ブロックは捨てる", () => {
     expect(toBlocks([{ type: "paragraph", paragraph: {} }, { type: "paragraph" }])).toEqual([]);
   });
@@ -47,6 +53,12 @@ describe("読み手", () => {
     const source = { listPages: async () => [page(), page({ スラッグ: { rich_text: rt("b") }, 概要: { rich_text: rt(long) } })], listBlocks: async () => blocks };
     const items = await createNewsReader({ environment: "production", token: "t", source }).listNews();
     expect(items.map((i) => i.summary)).toEqual(["本文の冒頭", "あ".repeat(120)]);
+  });
+
+  test("概要の120字は絵文字を途中で切らない", async () => {
+    const source = { listPages: async () => [page({ 概要: { rich_text: rt("あ".repeat(119) + "😀😀") } })], listBlocks: async () => [] };
+    const [item] = await createNewsReader({ environment: "production", token: "t", source }).listNews();
+    expect(item.summary).toBe("あ".repeat(119) + "😀");
   });
 
   test("同じスラッグは新しいほうだけを残す", async () => {
@@ -100,5 +112,14 @@ describe("Notion の取得元", () => {
     expect(error).toBeInstanceOf(Error);
     expect(String(error)).toContain("401");
     expect(String(error)).not.toContain("secret-token");
+  });
+
+  test("途中に改行がある鍵は通信せず、鍵を含まない文言で止める", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const error = await notionSource("dummy\nSECRETPART").listPages().catch((e: Error) => e);
+    expect(String(error)).toContain("NOTION_TOKEN の形式");
+    expect(String(error)).not.toContain("SECRETPART");
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

@@ -55,7 +55,7 @@ function currentEnvironment(): Environment {
 
 function defaultReader(): NewsReader {
   // 鍵はサーバー側だけで読む（NEXT_PUBLIC_ にしない）。本番だけに配る（#133）
-  const token = process.env.NOTION_TOKEN || undefined;
+  const token = process.env.NOTION_TOKEN?.trim() || undefined;
   return createNewsReader({ environment: currentEnvironment(), token, source: notionSource(token ?? "") });
 }
 

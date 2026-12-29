@@ -24,6 +24,7 @@ const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const ALLOWED_PROTOCOLS = new Set(["https:", "http:", "mailto:"]);
 
 const richTextItem = z.object({
+  type: z.string().optional(),
   plain_text: z.string(),
   annotations: z.object({ bold: z.boolean().optional() }).nullish(),
   text: z.object({ link: z.object({ url: z.string() }).nullish() }).nullish(),
@@ -41,7 +42,12 @@ const page = z.object({
   }),
 });
 
-const plain = (items: z.infer<typeof richTexts>) => items.map((item) => item.plain_text).join("").trim();
+/**
+ * 文字（type: "text"）だけを通す。メンション（人・ページ・日付）と数式は捨てる。
+ * メンションの plain_text は社内の人名やページ名になり得て、公開してよいとは限らないため。
+ */
+const textOnly = (items: z.infer<typeof richTexts>) => items.filter((item) => item.type === undefined || item.type === "text");
+const plain = (items: z.infer<typeof richTexts>) => textOnly(items).map((item) => item.plain_text).join("").trim();
 
 /**
  * リンクとして出してよい URL だけを正規化して返す。
@@ -93,7 +99,7 @@ export function toBlocks(raws: unknown[]): Block[] {
     if (!parsed.success) continue;
     const body = z.object({ rich_text: richTexts }).safeParse(parsed.data[parsed.data.type]);
     if (!body.success) continue;
-    const richText = body.data.rich_text.map((item): RichText => {
+    const richText = textOnly(body.data.rich_text).map((item): RichText => {
       const href = item.text?.link ? safeHref(item.text.link.url) : undefined;
       return { text: item.plain_text, bold: item.annotations?.bold === true, ...(href ? { href } : {}) };
     });
@@ -105,5 +111,7 @@ export function toBlocks(raws: unknown[]): Block[] {
 export function toItem(meta: NewsMeta, blocks: Block[]): NewsItem {
   const fallback = blocks.map((b) => b.richText.map((r) => r.text).join("")).join(" ").trim();
   const { slug, title, date, category } = meta;
-  return { slug, title, date, category, summary: (meta.summaryText || fallback).slice(0, SUMMARY_MAX), blocks };
+  // 文字数はコードポイントで数え、絵文字などのサロゲートペアを途中で切らない
+  const summary = Array.from(meta.summaryText || fallback).slice(0, SUMMARY_MAX).join("");
+  return { slug, title, date, category, summary, blocks };
 }
