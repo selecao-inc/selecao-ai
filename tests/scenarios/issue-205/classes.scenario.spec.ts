@@ -24,9 +24,29 @@ for (const id of ids) {
     const comparison = page.getByRole("main").locator(".ds-ba");
     await expect(comparison).toBeVisible();
     await comparison.scrollIntoViewIfNeeded();
-    // 画面イメージ（現れる順・点滅・入力中の文字など）には CSS の animation が付く。
-    // スタイルが当たらなければ、計算後の animation-name は既定値 none のままで、動きは0件になる。
-    await expect.poll(() => comparison.evaluate((root) => root.getAnimations({ subtree: true })
-      .filter((animation) => animation instanceof CSSAnimation && animation.playState === "running" && Number(animation.effect?.getComputedTiming().duration) > 1).length)).toBeGreaterThan(0);
+    // 一部のクラスだけ CSS が当たる状態を通さないよう、代表的な部品ごとに計算後のスタイルで検査する。
+    // 入口: 入力中の文字は、文字幅を inline style の --w で受け取る要素（#126 の実装。どちらの直し方でも残る）。
+    await expect.poll(() => comparison.evaluate((root) => {
+      const running = (animation: Animation) => animation instanceof CSSAnimation && animation.playState === "running" && Number(animation.effect?.getComputedTiming().duration) > 1;
+      const typing = [...root.querySelectorAll<HTMLElement>('[style*="--w"]')];
+      return {
+        typing: typing.length > 0,
+        // 入力中の文字: 幅 --w で切り取る（inline-block・overflow hidden・折り返さない）。既定の span は inline・visible。
+        clipped: typing.every((node) => {
+          const style = getComputedStyle(node);
+          return style.display === "inline-block" && style.overflow === "hidden" && style.whiteSpace === "nowrap";
+        }),
+        // 1文字ずつ伸びる動き
+        typed: typing.every((node) => node.getAnimations().some(running)),
+        // 入力中の文字のカーソル（外側の要素の ::after）が出て点滅する
+        caret: typing.every((node) => {
+          const after = getComputedStyle(node.parentElement!, "::after");
+          return after.content === '""' && after.display === "inline-block" && after.width === "1.5px";
+        }),
+        blink: root.getAnimations({ subtree: true }).some((animation) => running(animation) && (animation.effect as KeyframeEffect).pseudoElement === "::after"),
+        // 現れる順（in1〜in5）・点滅・回転なども含め、異なる動きが5種類以上動く（6ページの最少は5種類）
+        kinds: new Set(root.getAnimations({ subtree: true }).filter(running).map((animation) => (animation as CSSAnimation).animationName)).size >= 5,
+      };
+    })).toEqual({ typing: true, clipped: true, typed: true, caret: true, blink: true, kinds: true });
   });
 }
