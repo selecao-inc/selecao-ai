@@ -165,7 +165,8 @@ Notion の「お知らせ」DB（データソース ID `43ea3f4b-617d-8178-b04f-
 - **描画の方式（Cache Components）**:
   - 一覧は `?page=` を読むためリクエストごとに描画する（データは `listNews` の `"use cache"` で1時間保つ）。`?page=` を `<Suspense>` の中で読むと、一覧が読み込み完了の後に差し込まれる（React の表示の間引き）ため、ページの先頭で読み、`instant = false` で空の外枠を許す。そのため範囲外の `?page=` も HTTP 200 のまま 404 の画面になる（`noindex` 付き）
   - 詳細は `generateStaticParams` で公開中の全件をビルド時に生成する（0件のときは存在しないスラッグを1つ返し、ビルドを通す）。`ensureStatic = "navigation"` で、未知のスラッグも外枠を先に送らず完成を待つため、`notFound()` が HTTP 404 になる（Partial Prefetching の既定では 200 の外枠が先に出る）。後から公開された記事は初回のアクセスで生成して保存する
-  - 詳細は `getNews(slug)` ではなく `listNews()` から探す。`getNews` は呼ぶたびに DB 全体を問い合わせるため、詳細の件数分の問い合わせを避ける（#121 の申し送り）。`listNews` の結果は同じ処理の中で使い回される
+  - 詳細は `getNews(slug)` ではなく `listNews()` から探す。`getNews` は呼ぶたびに DB 全体を問い合わせるため、詳細の件数分の問い合わせを避ける（#121 の申し送り）。ただし `listNews` のキャッシュはビルドの処理（worker）ごとで、ビルド全体で1回とは限らない（レビューの模擬 Notion 12件・11 workers で、一覧の問い合わせ2回・本文24回）。実通信を始めるときに 429 が出ないかを確かめる（上の「回数制限」）
+- **本文の折り返し**: 本文の外枠と前後のお知らせのタイトルに `overflow-wrap: anywhere`（`wrap-anywhere`）を付け、長い URL などでもスマホで横にはみ出さないようにする
 
 テストは `tests/news-pages.test.tsx`（ページ送りの計算、一覧の件数・リンク・ページ送り・0件・範囲外、詳細の表示・前後・未知のスラッグ・静的生成、本文の描画とエスケープ）。合格シナリオは `tests/scenarios/issue-128/`（Preview に対する Playwright）。
 

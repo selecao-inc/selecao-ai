@@ -36,10 +36,13 @@ function Single({ block }: { block: Block }) {
   }
 }
 
-/** お知らせの本文（docs/design/canvas/NewsDetail.dc.html） */
+/**
+ * お知らせの本文（docs/design/canvas/NewsDetail.dc.html）。
+ * 長い URL など空白の無い英数字の列も折り返し、スマホで横にはみ出さないようにする（wrap-anywhere。PR #202 のレビュー）
+ */
 export function NewsBody({ blocks }: { blocks: readonly Block[] }) {
   return (
-    <div className="flex flex-col gap-5 text-lead leading-[2]">
+    <div className="flex min-w-0 flex-col gap-5 text-lead leading-[2] wrap-anywhere">
       {group(blocks).map((g, i) => {
         if (!g.list) return <Single key={i} block={g.block} />;
         const List = g.list;

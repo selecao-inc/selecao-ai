@@ -38,7 +38,7 @@ function Neighbor({ item, dir }: { item?: NewsItem; dir: "prev" | "next" }) {
   return (
     <Link href={`/news/${item.slug}`} className={`flex flex-[1_1_260px] flex-col gap-1 rounded-card border border-line px-6 py-4.5 text-ink no-underline ${dir === "next" ? "text-right" : ""}`}>
       <span className="text-caption text-sub">{dir === "prev" ? "← 前のお知らせ" : "次のお知らせ →"}</span>
-      <span>{item.title}</span>
+      <span className="wrap-anywhere">{item.title}</span>
     </Link>
   );
 }
