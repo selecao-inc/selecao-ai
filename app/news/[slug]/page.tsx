@@ -38,7 +38,7 @@ function Neighbor({ item, dir }: { item?: NewsItem; dir: "prev" | "next" }) {
   return (
     <Link href={`/news/${item.slug}`} className={`flex flex-[1_1_260px] flex-col gap-1 rounded-card border border-line px-6 py-4.5 text-ink no-underline ${dir === "next" ? "text-right" : ""}`}>
       <span className="text-caption text-sub">{dir === "prev" ? "← 前のお知らせ" : "次のお知らせ →"}</span>
-      <span className="wrap-anywhere">{item.title}</span>
+      <span>{item.title}</span>
     </Link>
   );
 }
@@ -50,7 +50,9 @@ export default async function NewsDetailPage({ params }: PageProps<"/news/[slug]
   if (!found) notFound();
   const { item, prev, next } = found;
   return (
-    <main>
+    // 記事のタイトル（h1・パンくず・前後）や本文に空白の無い長い英数字があっても、スマホで横にはみ出さないよう
+    // 折り返す。overflow-wrap は子に引き継がれるので、共通の PageHeader を変えずに済む（PR #202 のレビュー）
+    <main className="wrap-anywhere">
       <PageHeader crumbs={[{ label: "お知らせ", href: "/news" }, { label: item.title }]} label="NEWS" title={item.title} />
       <section className="mx-auto flex max-w-[800px] flex-col gap-8 px-gutter pt-6 pb-26 sp:pb-section-y">
         <div className="flex flex-wrap items-center gap-3">

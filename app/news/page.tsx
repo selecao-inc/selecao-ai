@@ -48,7 +48,8 @@ export default async function NewsPage({ searchParams }: PageProps<"/news">) {
   // 範囲外・不正な ?page= は 404 の画面にする（未確定の仕様。PR に推奨案として記録）
   if (!current) notFound();
   return (
-    <main>
+    // タイトルに空白の無い長い英数字があっても、スマホで横にはみ出さないよう折り返す（詳細ページと同じ）
+    <main className="wrap-anywhere">
       <PageHeader crumbs={[{ label: "お知らせ" }]} label="NEWS" title="お知らせ" lead="株式会社セレソンからのお知らせです。" />
       <section className="mx-auto max-w-content px-gutter pt-hero-y pb-26 sp:pt-4 sp:pb-section-y">
         {current.items.length === 0 ? (
