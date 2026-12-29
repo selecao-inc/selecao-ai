@@ -118,7 +118,7 @@ layout の担当範囲: #119 は書体・`metadata` の `title`・`description`�
 |---|---|
 | `app/layout.tsx` | `<html lang="ja">`、書体 Noto Sans JP（400／500／700）と Space Grotesk（500／700）、ファビコン、共通のヘッダー・フッター。明るい配色のみ（ダークモードなし） |
 | `app/page.tsx` | トップページ（非同期のサーバーコンポーネント）。ヒーロー（`#top`。見出し・紹介文・「相談してみる」→ `/contact`・「サービスを見る」→ `#service`）→ サービス（`#service`。#120 の文章データの6件を `ServiceLink` で並べる）→ お知らせ（`listNews()` の新しい3件。0件なら見出しと「一覧を見る」だけ）→ `CtaBand`。文言はキャンバスのとおりにページに書く |
-| `components/home/AccountingScreen.tsx`・`hero.css` | ヒーローの背景に流れる会計ソフトの画面（飾り。`aria-hidden`）。12秒で1周する CSS の動き（`hero.css`。クラス名は `home-fx-` で始める。`next.config.ts` の Turbopack の規則で `*.module.css` は CSS モジュールとして読まれないため、通常の CSS にした）で、`prefers-reduced-motion: reduce` では止めて全部を表示する。スマホでは出さない。金額が切れないよう、幅 1120px 未満では左の一覧を隠す（[DECISIONS](DECISIONS.md)） |
+| `components/home/AccountingScreen.tsx`・`hero.css` | ヒーローの背景に流れる会計ソフトの画面（飾り。`aria-hidden`）。12秒で1周する CSS の動き（`hero.css`。通常の CSS で、クラス名は `home-fx-` で始める。実装時は `*.module.css` のクラス名が undefined になる不具合（#205 で修正済み）があったため）で、`prefers-reduced-motion: reduce` では止めて全部を表示する。スマホでは出さない。金額が切れないよう、幅 1120px 未満では左の一覧を隠す（[DECISIONS](DECISIONS.md)） |
 | `components/news/NewsRow.tsx` | お知らせの1行（日付・カテゴリ・タイトル → `/news/<slug>`）。#121 の `NewsItem` を受け取り、トップと一覧（#128）で使う |
 | `lib/news/date.ts` | `formatNewsDate()`。公開日を JST の暦日で `YYYY.MM.DD` にする |
 

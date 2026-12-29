@@ -1,8 +1,8 @@
 /* トップの背景の会計ソフト画面の動き（AccountingScreen だけが使う。名前は home-fx- で始める）。元は docs/design/canvas/Main.dc.html の <style>（fx-*）。
    12秒で1周し、行・金額・通知が順に現れる。動きはすべて「動きを減らす」設定のときに止める（no-preference のときだけ付ける）。
    止めたときは全部を表示し、カーソルはボタンの上に置いたままにする。
-   CSS モジュール（*.module.css）にしないのは、next.config.ts の Turbopack の規則（*.css を Tailwind に通して *.css として扱う）で
-   モジュールとして読まれず、クラス名が undefined になるため */
+   CSS モジュールでなく通常の CSS にしたのは、実装時（#124）は next.config.ts の規則で *.module.css のクラス名が undefined になったため。
+   #205 で直ったが、名前の衝突は home-fx- の接頭辞で避けているので、このままにしている */
 
 /* カーソルの位置はボタンの位置に合わせた px。左の一覧を隠す幅では、その幅（--cursor-shift）だけ左にずらす */
 .home-fx-cursor {
