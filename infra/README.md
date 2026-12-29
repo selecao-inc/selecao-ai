@@ -118,7 +118,7 @@ export SOPS_AGE_KEY_FILE="$HOME/.config/sops/age/keys.txt"
 
 ### #40 の移行と担当範囲
 
-2026-12-24 の大野決定に従い、#40 は環境分離の仕組みだけを追加する。実キー・値は追加せず、既存 CI 予約キーだけの暗号化ファイルはそのまま受け付ける。旧契約の SMTP_USER / SMTP_APP_PASSWORD / CONTACT_FROM / CONTACT_TO は将来 production 専用、Preview は本番資格情報なし・送信無効。CONTACT_SEND_ENABLED は後続 API で文字列 true だけを有効とし、未設定は無効。CONTACT_TO のダミー検査と旧契約の記録を維持するが、採用キー名・用途別配布・廃止要否は #133 で人が決める。
+2026-12-24 の大野決定に従い、#40 は環境分離の仕組みだけを追加する。実キー・値は追加せず、既存 CI 予約キーだけの暗号化ファイルはそのまま受け付ける。旧契約の SMTP_USER / SMTP_APP_PASSWORD / CONTACT_FROM / CONTACT_TO は将来 production 専用、Preview は本番資格情報なし・送信無効。CONTACT_SEND_ENABLED は後続 API で文字列 true だけを有効とし、未設定は無効。CONTACT_TO のダミー検査と旧契約の記録を維持するが、現在は #133 の決定で CONTACT_TO を廃止し、CONTACT_FROM はコードの定数とした。production 専用6キーと鍵の入れ替え手順は RUNBOOK の #133 の節を参照。preview に6キーがあれば postcondition で拒否する。
 
 既存ファイルにはトップレベルの CI 予約キーに加え、旧フラット形式の NOTION_TOKEN がある（#156）。初回の「CI予約キーだけ・plan差分0」は抽出漏れであり撤回済み。2026-12-24、大野が NOTION_TOKEN を production だけに配り Preview には配らないと決定した。人が SOPS エディタで既存値を production.NOTION_TOKEN へ移す。値の新規発行・変更はせず、CI 予約キーはトップレベルのまま維持、preview は空マップとする。手順は RUNBOOK の環境変数の節を参照。
 

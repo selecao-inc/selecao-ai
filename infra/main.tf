@@ -50,6 +50,14 @@ data "sops_file" "secrets" {
       ]) && can(keys(yamldecode(self.raw))), false)
       error_message = "秘密情報は production / preview の文字列マップと、トップレベルの CI 予約文字列だけを指定してください。"
     }
+    postcondition {
+      # 送信フラグも値によらず禁止する。false や空文字でも Preview へ鍵を配る設定を見逃さない。
+      condition = length(setintersection(toset(try(keys(yamldecode(self.raw).preview), [])), toset([
+        "NOTION_TOKEN", "CONTACT_NOTION_DATA_SOURCE_ID", "SLACK_WEBHOOK_URL",
+        "SMTP_USER", "SMTP_APP_PASSWORD", "CONTACT_SEND_ENABLED",
+      ]))) == 0
+      error_message = "問い合わせ・お知らせ用の本番専用キーは production だけに置いてください。"
+    }
   }
 }
 
