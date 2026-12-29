@@ -1,6 +1,6 @@
-# Issue #205 調査・停止記録
+# Issue #205 修正・検証記録
 
-2026-12-29、Codex 実装担当。実装は未着手。本書は修正完了の証拠ではない。
+2026-12-29、Codex 実装担当。初回調査で停止後、main が #206 によるシナリオ追加を決定し、手元の実装を再開した。修正とローカル検証は実施済み。#206 取り込み後のシナリオ・必須 CI・Claude レビューは未完了。
 
 ## 再現
 
@@ -27,7 +27,7 @@ Node 24.22.3 の bin を PATH 先頭に置いて実行した。
 通常テストとビルドの成功だけでは、本件の不具合を検出できない。
 `tests/service-detail.test.tsx` は表示文字列の undefined を調べるが、Turbopack の class 出力を検査しない。
 
-## 必須 CI と依頼の不整合
+## 初回停止の経緯（main の追加指示により再開済み）
 
 依頼は「新シナリオなし、既存 `tests/scenarios/issue-126/` を検証、CI・シナリオは変更しない」。
 一方、現行 `.github/scripts/scenario-runner.mts` の `selectScenarios` は、実装 PR に対応する `issue-205/` がない場合、軽の例外を除きエラーにする。
@@ -45,7 +45,7 @@ Node 24.22.3 の bin を PATH 先頭に置いて実行した。
 今回の docs のみの Draft PR は軽の例外に該当するが、将来コード差分を加えた場合の問題は解消しない。
 停止指示に従い、製品コード・テスト・シナリオ・CI・聖域を変更せず、main に返す。
 
-## 再開する方針案と残件
+## 初回の方針案（採用せず）
 
 推奨: 別の factory Issue/PR で、不具合修正 Issue と既存合格シナリオの対応方法を人が決める。
 その変更が main に入った後、順番を再確認して取り込み、本 Issue の実装を再開する。
@@ -58,4 +58,50 @@ main からの順番回答: #124 / PR #204 は next.config.ts を変更せず、
 原則 #124 → #205 → #128。本件が先に条件を満たせば #205 を先行可。
 取り込み・マージの直前に `[ORDER-CHECK issue:205]` を再送する。
 
-未完了: 根本修正、再発検出テスト、6ページ×2幅の撮影とキャンバス比較、他ページの前後比較、#126 を含む合格シナリオ、修正 SHA の全検証、Claude 独立レビュー、必須 CI、マージ。
+## 修正
+
+`next.config.ts` の `as: "*.css"` のみ削除し、理由のコメントを追加した。loader は維持。
+CSS Modules のファイル名を通常 CSS に変えず、Next.js 標準の CSS Modules 処理に渡す。
+サービスの JSX・CSS・文言・共通 UI・依存は変更しない。
+通常 CSS への移行案は不要になったため採用しない。
+
+`tests/css-modules.test.ts` は実設定の rules とサービス用 CSS を一時 Next.js アプリでビルドする。
+11クラスのスコープ付きクラス名・対応する CSS ルール・通常 CSS・Tailwind の flex が出ることを検査する。
+修正前はビルド自体が成功しても `caret: expected 'undefined' not to be 'undefined'` で exit 1、修正後は exit 0 を確認した。
+fixture の生成先は依存を再取得しない `.scenario-work/`。終了時に自分の fixture だけ片付ける。
+
+修正後の本体 build も exit 0。`.next/server/app/services/*.html` の6サービスすべてで、undefined を含む class 属性は0件。
+Orca のブラウザでも `/services/ai` の typing 要素に `_7oghiW_typing` 等が付き、390px では `white-space: normal`、typing の動きは none、比較全体には実行中の動きが7件あることを確認した。
+
+## 画面の比較
+
+Orca の同一タブで修正前・修正後の production server を撮影。viewport は PC 1280×900、スマホ390×844（mobile/touch）。PNG は端末の backing scale により各2倍の画素数。
+フォントの読み込み完了後、撮影時だけ CSS animation/transition を停止して比較した（本番コードへの変更ではない）。従来トップの JavaScript デモは CSS 停止とは独立して動く。
+全画面の原寸 PNG を `issue-205/before/`・`issue-205/after/` に保存した。
+
+|サービス|1280px|390px|デザイン控えとの照合|
+|---|---|---|---|
+|AI|[画像](issue-205/after/1280-services-ai.png)|[画像](issue-205/after/390-services-ai.png)|集計表・メール・入力中文字の表示を確認|
+|IT|[画像](issue-205/after/1280-services-it.png)|[画像](issue-205/after/390-services-it.png)|相談・アカウント表・チェックリストを確認|
+|Web|[画像](issue-205/after/1280-services-web.png)|[画像](issue-205/after/390-services-web.png)|編集画面・スマホ画面・問い合わせ表を確認|
+|セキュリティ|[画像](issue-205/after/1280-services-security.png)|[画像](issue-205/after/390-services-security.png)|パスワード表・チャットの表示を確認|
+|顧問|[画像](issue-205/after/1280-services-advisor.png)|[画像](issue-205/after/390-services-advisor.png)|検索・相談・料金比較表を確認|
+|チーム|[画像](issue-205/after/1280-services-team.png)|[画像](issue-205/after/390-services-team.png)|タスクボード・レビュー表・チャットを確認|
+
+6件とも `docs/design/screens/{pc,sp}-Service*.jpg` と並べて目視した。
+PC の控えは1440pxを960pxに縮小したものなので、1280pxの実画面との画素一致ではない。
+スマホの比較見出しが早く折り返される差は #126 の2026-12-29大野決定で受け入れ済み（Scroller の調整は #203）。今回そのレイアウトを変更しない。
+その他の余白・文字組みを完全一致と判定するものではなく、本件の画面イメージと全体構成の確認。
+
+他画面はトップ・サービス一覧・FAQ・会社概要・プライバシー・問い合わせ入力・404の各2幅、計14枚を前後比較した。
+12枚は RGB 全画素一致。PC 404 は数字の縁6画素のみ（目視で配置・字形の差なし）。スマホの旧トップは119画素、入力デモのカーソルと「…」の進行差だった（切り抜きで確認）。
+寸法・差分画素数・差分範囲は [pixel-comparison.json](issue-205/pixel-comparison.json)。12枚完全一致、2枚の差は上記に限定され、他画面のレイアウト変化は確認されなかった。
+
+## 修正後のローカル検証
+
+Node 24.22.3、install・lint・typecheck・test・build は exit 0（test: 21 files / 262 tests）。最終コミット SHA の検証結果は PR に追記する。
+既存 #126 の36件はファイルを変えず、ローカル production server に対して Playwright で全件成功（36 passed、exit 0）。
+実行時だけ `.scenario-work/issue-205-local.config.mts` で baseURL を localhost に設定し、共通 fixture の必須入力には架空の vercel.app origin と `local-dummy` を使用した。秘密情報・外部通信・fixture の変更はない。
+これはローカルの動作検証で、正式な Preview CI の代わりではない。
+
+未完了: #206 マージ後の main 取り込み、#205 と全回帰の正式シナリオ CI、Claude 独立レビュー、必須 CI、マージ。取り込み・マージの直前に ORDER-CHECK を再送する。

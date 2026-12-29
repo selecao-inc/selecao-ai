@@ -21,7 +21,7 @@ const nextConfig: NextConfig = {
     rules: {
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],
-        as: "*.css",
+        // 拡張子を変えず、*.module.css を CSS Modules として処理する（Issue #205）。
       },
     },
   },

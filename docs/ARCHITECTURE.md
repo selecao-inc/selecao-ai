@@ -190,6 +190,8 @@ Notion の「お知らせ」DB（データソース ID `43ea3f4b-617d-8178-b04f-
 
 テストは `tests/service-detail.test.tsx`（各カードに items の文字列がすべて出ること、見出し・ほかのサービス・問い合わせリンクの `service`、相談の絞り込み、6つ以外の ID）と、ブラウザでの合格シナリオ `tests/scenarios/issue-126/`（2列の並び、390px の横送りと端の矢印、動きを減らす設定）。依存の追加はない。
 
+Issue #205: `next.config.ts` の CSS loader は拡張子を維持する。`as: "*.css"` を指定すると `*.module.css` まで通常 CSS として扱われ、import したクラスが undefined になるため。Tailwind loader は全 CSS に引き続き適用し、CSS Modules のスコープと keyframes は Next.js の標準処理に任せる。`tests/css-modules.test.ts` は一時的な Next.js アプリに実設定の rules と `screen.module.css` を渡し、本番ビルドの HTML と CSS に全11クラスがスコープ付きで出ること、通常 CSS・Tailwind の出力が残ることを検査する。撮影・比較・再現結果は `docs/verification/issue-205.md`。
+
 既知の差: スマホの「いま」「これから」の題名は、`Scroller` が見出しの右に矢印の分の余白（88px）を常にとるため、キャンバスより早く折り返す。合わせるには #119 の `Scroller` に手を入れる必要があり、この Issue の範囲外とした。
 
 ## セキュリティヘッダー（Issue #122）
