@@ -60,34 +60,6 @@
 
   /* 動き */
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-
-  /* 旧トップ（案G）専用。#124 でトップを置き換えるときに、利用箇所と一緒に消す */
-  --color-dummy: #b42318; /* ダミーの注記のみ */
-  --color-accent: #2f6bff; /* 会話デモの送信ボタンとカーソル。色は未決の暫定値 */
-  --animate-caret: caret 1s steps(1) infinite;
-  --animate-dot: dot 1.2s infinite;
-  --animate-pulse-ring: pulse-ring 1s infinite;
-
-  @keyframes caret {
-    50% {
-      opacity: 0;
-    }
-  }
-  @keyframes dot {
-    0%,
-    80%,
-    100% {
-      opacity: 0.2;
-    }
-    40% {
-      opacity: 1;
-    }
-  }
-  @keyframes pulse-ring {
-    50% {
-      opacity: 0.35;
-    }
-  }
 }
 
 @layer base {

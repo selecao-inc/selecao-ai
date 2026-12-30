@@ -1,124 +1,97 @@
-import { ConversationDemo } from "@/components/ConversationDemo";
-import { CASES, CONTACT, FEATURED, HERO, SERVICES, SITE, STRENGTHS } from "@/content/home";
+import Link from "next/link";
+import { AccountingScreen } from "@/components/home/AccountingScreen";
+import { ServiceLink } from "@/components/services/ServiceLink";
+import { NewsRow } from "@/components/news/NewsRow";
+import { Button } from "@/components/ui/Button";
+import { CtaBand } from "@/components/ui/CtaBand";
+import { CONTACT_LINK } from "@/content/site";
+import { getServices } from "@/lib/content/services";
+import { listNews } from "@/lib/news";
 
-// トップページ（デザイン案G）。文言は content/home.ts、会話デモは components/ に置く
-// ヘッダー・フッターは app/layout.tsx の共通部品（#119）。本文の置き換えは #124
-const wrap = "px-8 sp:px-4";
-const inner = "mx-auto max-w-[1240px]";
+// トップページ（docs/design/canvas/Main.dc.html、Issue #124）。文言はキャンバスのとおり。サービスは #120 の文章データ、お知らせは #121 の取得層から読む
+const NEWS_COUNT = 3;
+const label = "m-0 font-en text-small font-medium tracking-[0.12em] text-ink";
+const h2 = "m-0 text-[38px] leading-[1.4] font-bold sp:text-h2";
 
-export default function Home() {
+export default async function Home() {
+  const news = (await listNews()).slice(0, NEWS_COUNT);
   return (
     <main>
-      <section
-        aria-label="ファーストビュー"
-        className={`${wrap} flex min-h-[860px] flex-col items-center justify-center gap-7 pt-12 pb-24 sp:min-h-[800px]`}
-      >
-        <h1 className="m-0 text-center text-[34px] font-medium tracking-[0.02em] sp:text-[26px]">{HERO.heading}</h1>
-        <ConversationDemo />
-        <a href="#contact" className="border-b border-faint text-sm text-sub">
-          {HERO.tryLink}
-        </a>
-      </section>
-
-      <section aria-labelledby="featured-heading" className={`${wrap} pt-6 pb-24`}>
-        <div className={inner}>
-          <h2 id="featured-heading" className="sr-only">
-            {FEATURED.heading}
-          </h2>
-          <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-8 sp:grid-cols-1">
-            <a href="#cases" className="flex flex-col gap-4">
-              <div className="flex aspect-video items-center justify-center rounded-2xl bg-line-2 text-[13px] text-sub">
-                {FEATURED.main.image}
-              </div>
-              <span className="text-[26px] leading-normal font-medium">{FEATURED.main.title}</span>
-              <span className="text-[13px] text-sub">{FEATURED.main.meta}</span>
-            </a>
-            <div className="flex flex-col gap-8">
-              <a href="#cases" className="flex flex-col gap-3">
-                <div className="aspect-[4/3] rounded-2xl bg-line-2" />
-                <span className="text-base leading-[1.6] font-medium">{FEATURED.side[0].title}</span>
-                <span className="text-[13px] text-sub">{FEATURED.side[0].meta}</span>
-              </a>
-              <a href="#cases" className="flex flex-col gap-1.5 border-t border-line pt-5">
-                <span className="text-base leading-[1.6] font-medium">{FEATURED.side[1].title}</span>
-                <span className="text-[13px] text-sub">{FEATURED.side[1].meta}</span>
-              </a>
+      <section id="top" className="relative min-h-[720px] overflow-hidden bg-bg sp:min-h-0">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+          <AccountingScreen />
+          {/* 画面イメージを薄く沈め、見出しを読みやすくする */}
+          <div className="absolute inset-0 bg-[rgb(255_254_249/0.78)]" />
+        </div>
+        <div className="relative mx-auto flex max-w-content flex-wrap items-center gap-16 px-gutter pt-24 pb-28 sp:gap-8 sp:pt-12 sp:pb-14">
+          <div className="flex max-w-[760px] min-w-0 flex-[1_1_520px] flex-col gap-7">
+            <p className={label}>SELECAO INC.</p>
+            <h1 className="m-0 text-[60px] leading-[1.3] font-bold tracking-[-0.01em] sp:text-display">
+              ITの「困った」を、
+              <br />
+              直接聞いて、一緒に直す。
+            </h1>
+            <p className="m-0 max-w-[560px] text-[18px] text-ink-2 sp:text-body">
+              AIの導入や業務の自動化、AIを安全に使うためのセキュリティ対策から、社内のIT、システム・Web開発まで。社長や現場の方から困っていることを直接伺い、チームの一員として、改善するところまで一緒に進めます。
+            </p>
+            <div className="flex flex-wrap gap-3">
+              {/* スマホでは左右の余白をキャンバスの 28px にし、2つを1行に収める（Button の md は 32px） */}
+              <Button href={CONTACT_LINK.href} className="sp:px-7">
+                相談してみる
+              </Button>
+              <Button href="#service" variant="secondary" className="sp:px-7">
+                サービスを見る
+              </Button>
             </div>
           </div>
         </div>
       </section>
 
-      <section id="services" className={`${wrap} pt-12 pb-24`}>
-        <div className={`${inner} flex flex-col gap-7`}>
-          <div className="flex items-baseline justify-between gap-4">
-            <h2 className="m-0 text-[22px] font-medium">{SERVICES.heading}</h2>
-            <a href="#services" className="text-[13px] text-sub">
-              {SERVICES.more}
-            </a>
+      <section id="service" className="bg-bg">
+        <div className="mx-auto flex max-w-content flex-col gap-12 px-gutter py-26 sp:gap-8">
+          <div className="flex flex-wrap items-end justify-between gap-5">
+            <div className="flex flex-col gap-3">
+              <p className={label}>SERVICE</p>
+              <h2 className={h2}>サービス</h2>
+              <p className="m-0 max-w-[640px] text-ink-2">
+                AIの導入や業務の自動化、AIを安全に使うためのセキュリティ対策から、社内のIT、システム・Web開発まで。ITまわりの困りごとを、まとめてご相談いただけます。
+              </p>
+            </div>
+            <Button href="/services" variant="secondary">
+              よくあるご相談を見る
+            </Button>
           </div>
-          <div className="grid grid-cols-3 gap-6 sp:grid-cols-1">
-            {SERVICES.items.map((s) => (
-              <a key={s.title} href="#services" className="flex flex-col gap-3">
-                <div className="aspect-square rounded-2xl bg-line-2 sp:aspect-video" />
-                <span className="text-[17px] font-medium">{s.title}</span>
-                <span className="text-sm text-sub">{s.body}</span>
-              </a>
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(320px,1fr))] gap-5 sp:grid-cols-1 sp:gap-2.5">
+            {getServices().map((service) => (
+              <ServiceLink key={service.id} service={service} />
             ))}
           </div>
         </div>
       </section>
 
-      <section id="about" className={`${wrap} pt-12 pb-24`}>
-        <div className={`${inner} flex flex-col gap-7`}>
-          <h2 className="m-0 text-[22px] font-medium">{STRENGTHS.heading}</h2>
-          <div className="grid grid-cols-3 gap-6 border-t border-line pt-6 sp:grid-cols-1">
-            {STRENGTHS.items.map((s) => (
-              <div key={s.title} className="flex flex-col gap-1.5">
-                <span className="text-[17px] font-medium">{s.title}</span>
-                <span className="text-sm text-sub">{s.body}</span>
-              </div>
-            ))}
+      <section aria-labelledby="news-heading" className="bg-bg">
+        <div className="mx-auto flex max-w-content flex-wrap gap-x-20 gap-y-8 px-gutter py-26">
+          <div className="flex min-w-0 flex-[1_1_260px] flex-col items-start gap-3">
+            <p className={label}>NEWS</p>
+            <h2 id="news-heading" className={h2}>
+              お知らせ
+            </h2>
+            <Link href="/news" className="font-medium text-ink underline">
+              一覧を見る →
+            </Link>
+          </div>
+          <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-3">
+            {/* 0件の文面は一覧（#128）と同じ（2026-12-30 大野の決定、Issue #124） */}
+            {news.length === 0 ? (
+              <p className="m-0 text-ink-2">お知らせはまだありません</p>
+            ) : (
+              news.map((item) => <NewsRow key={item.slug} item={item} />)
+            )}
           </div>
         </div>
       </section>
 
-      <section id="cases" className={`${wrap} pt-12 pb-24`}>
-        <div className={`${inner} flex flex-col gap-7`}>
-          <div className="flex items-baseline justify-between gap-4">
-            <h2 className="m-0 text-[22px] font-medium">{CASES.heading}</h2>
-            <a href="#cases" className="text-[13px] text-sub">
-              {CASES.more}
-            </a>
-          </div>
-          <p className="m-0 text-[13px] text-dummy">{CASES.dummyNote}</p>
-          <div className="grid grid-cols-2 gap-x-8 gap-y-6 sp:grid-cols-1">
-            {CASES.items.map((c) => (
-              <a key={c.title} href="#cases" className="flex items-center gap-5">
-                <div className="aspect-[4/3] w-40 shrink-0 rounded-xl bg-line-2 sp:w-[104px]" />
-                <div className="flex flex-col gap-1">
-                  <span className="text-base leading-[1.6] font-medium">{c.title}</span>
-                  <span className="text-[13px] text-sub">{c.meta}</span>
-                </div>
-              </a>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section id="contact" className={`${wrap} pt-6 pb-24`}>
-        <div
-          className={`${inner} box-border flex flex-col items-center gap-5 rounded-3xl bg-muted px-6 py-[88px] text-center`}
-        >
-          <h2 className="m-0 text-[30px] leading-normal font-medium">{CONTACT.heading}</h2>
-          <p className="m-0 text-sub">{CONTACT.body}</p>
-          <a
-            href="#contact"
-            className="inline-flex min-h-12 items-center rounded-full bg-ink px-7 font-medium text-white"
-          >
-            {SITE.contactLabel}
-          </a>
-        </div>
-      </section>
+      <CtaBand />
     </main>
   );
 }
