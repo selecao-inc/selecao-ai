@@ -126,7 +126,7 @@ layout の担当範囲: #119 は書体・`metadata` の `title`・`description`�
 
 ## Notion の位置付け
 
-README は設計書・マイルストーンの管理先として Notion を挙げている。Notion CMS を本命とする方針は [ADR-006](DECISIONS.md#adr-006-notion-cms-を本命とする) に記録する。お知らせの取得層は下の「お知らせの取得（Issue #121）」にある。本番の鍵の配布は #133 で済み、トップ（#124）が `listNews()` を使う。お知らせ画面（#128）はまだで、本番での実際の Notion への通信は未確認。そのため構成図に CMS の通信経路はまだ含めない。Notion 更新は Issue #7 の別担当作業。
+README は設計書・マイルストーンの管理先として Notion を挙げている。Notion CMS を本命とする方針は [ADR-006](DECISIONS.md#adr-006-notion-cms-を本命とする) に記録する。お知らせの取得層は下の「お知らせの取得（Issue #121）」にある。本番の鍵の配布は #133 で済み、トップ（#124）とお知らせの画面（#128）が `listNews()` を使うが、本番での実際の Notion への通信は未確認（本番反映で確かめる）。そのため構成図に CMS の通信経路はまだ含めない。Notion 更新は Issue #7 の別担当作業。
 
 ## お知らせの取得（Issue #121）
 
@@ -148,6 +148,26 @@ Notion の「お知らせ」DB（データソース ID `43ea3f4b-617d-8178-b04f-
 - **回数制限**: Notion の制限（平均 3 回/秒）に向けて、一覧の本文は1件ずつ順に取り、同時の通信数を1に抑える。間隔の制御はしないため、応答が速ければ超え得る。超えたときの 429 は例外として伝わる。実通信を始めるとき（#128 の本番反映）に、記事数に応じて間隔の制御が要るかを確かめる
 
 テストは `tests/news.test.ts`（日付・スラッグ・リンクの許可・概要・重複・モックの形・通信のカーソルと失敗）。合格シナリオは `pnpm exec vitest run --config tests/scenarios/vitest.config.mts tests/scenarios/issue-121 --reporter=default`（#120 と同じ。設定の reporter を使うときは `SCENARIO_REPORT` に出力先が要る）。
+
+## お知らせの画面（Issue #128）
+
+デザインは `docs/design/canvas/{News,NewsDetail}.dc.html`。データは上の `listNews()` だけを使う。
+
+| ファイル | 役割 |
+|---|---|
+| `app/news/page.tsx` | 一覧 `/news`。1ページ10件を #124 の `NewsRow` で並べる。2ページ目以降は `/news?page=N`、ページ送り（番号＋「次へ」）は `nav` で囲む。0件は「お知らせはまだありません」。範囲外・不正な `?page=` は `notFound()` |
+| `app/news/paging.ts` | `?page=` の検証と切り出し（`paginate`）、ページの URL（`pageHref`） |
+| `app/news/[slug]/page.tsx` | 詳細 `/news/<slug>`。日付・カテゴリ・本文・前後のお知らせ・「お知らせ一覧へ」。未知のスラッグは `notFound()` で HTTP 404 |
+| `app/news/NewsBody.tsx` | 本文の描画。続いた箇条書き・番号付きを1つの `ul`・`ol` にまとめる。見出し1・2は `h2`、見出し3は `h3`（ページの `h1` は記事のタイトル）。文字は React のエスケープに任せ、生 HTML は出さない。リンクは取得層の `safeHref` を通ったものだけ |
+
+- **日付**: 一覧の行は `NewsRow`、詳細は `formatNewsDate()`（どちらも #124）で、JST の暦日を `YYYY.MM.DD` にして `<time dateTime={date}>`（`+09:00` 付き）で出す。サーバーで整形するので、ブラウザの時差に左右されない（合格シナリオは UTC のブラウザで確かめる）
+- **描画の方式（Cache Components）**:
+  - 一覧は `?page=` を読むためリクエストごとに描画する（データは `listNews` の `"use cache"` で1時間保つ）。`?page=` を `<Suspense>` の中で読むと、一覧が読み込み完了の後に差し込まれる（React の表示の間引き）ため、ページの先頭で読み、`instant = false` で空の外枠を許す。そのため範囲外の `?page=` も HTTP 200 のまま 404 の画面になる（`noindex` 付き）
+  - 詳細は `generateStaticParams` で公開中の全件をビルド時に生成する（0件のときは存在しないスラッグを1つ返し、ビルドを通す）。`ensureStatic = "navigation"` で、未知のスラッグも外枠を先に送らず完成を待つため、`notFound()` が HTTP 404 になる（Partial Prefetching の既定では 200 の外枠が先に出る）。後から公開された記事は初回のアクセスで生成して保存する
+  - 詳細は `getNews(slug)` ではなく `listNews()` から探す。`getNews` は呼ぶたびに DB 全体を問い合わせるため、詳細の件数分の問い合わせを避ける（#121 の申し送り）。ただし `listNews` のキャッシュはビルドの処理（worker）ごとで、ビルド全体で1回とは限らない（レビューの模擬 Notion 12件・11 workers で、一覧の問い合わせ2回・本文24回）。実通信を始めるときに 429 が出ないかを確かめる（上の「回数制限」）
+- **長い文字列の折り返し**: 一覧・詳細ページの `main` と本文の外枠に `overflow-wrap: anywhere`（`wrap-anywhere`）を付け、タイトル（`h1`・パンくず・前後のお知らせ）や本文に長い URL などがあってもスマホで横にはみ出さないようにする。子に引き継がれるので、共通の `PageHeader` は変えない
+
+テストは `tests/news-pages.test.tsx`（ページ送りの計算、一覧の件数・リンク・ページ送り・0件・範囲外、詳細の表示・前後・未知のスラッグ・静的生成、本文の描画とエスケープ）。合格シナリオは `tests/scenarios/issue-128/`（Preview に対する Playwright）。
 
 ## 文章データ（Issue #120）
 
