@@ -68,7 +68,7 @@ HCP の認証用環境変数と、サイトへ渡す環境変数は別物。HCP 
 
 | 選定 | 現状と採用理由 |
 |---|---|
-| Next.js / React / TypeScript | `app/` の App Router に画面・layout・metadata を集約し、Vercel の `nextjs` プロジェクトで配信する。ページはトップ `/` のみで（構成は下の「ページ構成」）、リクエストごとのデータ取得はなく、ビルド時に静的生成される。静的生成方針は `AGENTS.md` にあるが、`output: "export"` の設定ではない |
+| Next.js / React / TypeScript | `app/` の App Router に画面・layout・metadata を集約し、Vercel の `nextjs` プロジェクトで配信する。トップの構成は下の「ページ構成」。リクエストごとのデータ取得はなく、ビルド時に静的生成される（お知らせを読むトップは1時間ごとに再生成。下の「お知らせの取得」）。静的生成方針は `AGENTS.md` にあるが、`output: "export"` の設定ではない |
 | Tailwind CSS v4 | `app/globals.css` と画面のユーティリティクラスでスタイルを記述。デザインのトークン（色・文字・余白・角丸・影・動き）とスマートフォンの切り替え幅（`sp:` = 幅 760px 以下）は `globals.css` の `@theme` / `@custom-variant` に集約する（下の「デザインの基盤」）。CSS 処理は `next.config.ts` の Turbopack 設定にある |
 | pnpm / 固定依存 | `packageManager` と lockfile に基づく frozen install を CI と開発で共用し、意図しない版の差を避ける。Node は `engines.node` を正とする |
 | ESLint / TypeScript / Vitest | lint・型・画面テスト・build を同じ `ci` job で検証する。画面テストは `tests/page.test.tsx` |
@@ -91,7 +91,6 @@ HCP の認証用環境変数と、サイトへ渡す環境変数は別物。HCP 
 
 - **スマホ（760px 以下）**: 境目は `sp:` の1つだけ。PC とスマホで変わる値（文字・gutter・section-y・hero-y・header-h）は `globals.css` の `:root` の上書きで切り替え、ページで書き分けない
 - **動き**: ボタンはホバー・フォーカスで弾み、リンクのカードは浮く（`motion-safe:` のときだけ）。スクロールで浮かび上がる動きは `rise` クラス（`animation-timeline: view()` の対応ブラウザだけ）。`prefers-reduced-motion: reduce` ではどれも動かさず、最初から表示する
-- **旧トップ専用の値**: `--color-dummy`・`--color-accent`・会話デモのアニメーションは #124 でトップを置き換えるときに消す
 
 共通部品は `components/ui/`、その文言とリンク先は `content/site.ts`。
 
@@ -113,21 +112,21 @@ layout の担当範囲: #119 は書体・`metadata` の `title`・`description`�
 
 ## ページ構成
 
-トップページはデザイン案G（[Issue #37](https://github.com/selecao-inc/selecao-ai/issues/37)）。文言・事例は仮のもので、ダミーの表示を含む。#124 で新しいトップに置き換える。
+トップページは `docs/design/canvas/Main.dc.html`（Issue #124）。旧トップ（案G の会話デモ・`content/home.ts`）は #124 で消した。
 
 | ファイル | 役割 |
 |---|---|
 | `app/layout.tsx` | `<html lang="ja">`、書体 Noto Sans JP（400／500／700）と Space Grotesk（500／700）、ファビコン、共通のヘッダー・フッター。明るい配色のみ（ダークモードなし） |
-| `app/page.tsx` | トップページ（サーバーコンポーネント）。ファーストビュー → 注目の事例 → サービス → 強み → 事例 → 問い合わせへの誘導。リンク先は当面ページ内アンカー。ヘッダー・フッターは layout の共通部品 |
-| `content/home.ts` | ページの文言とダミーデータ（相談の例・工程・サービス・事例など）。文言の変更はここだけで行う |
-| `components/ConversationDemo.tsx` | ファーストビューの会話デモとカテゴリのチップ（クライアントコンポーネント）。40ms ごとに経過時間から状態を求めて描画する。`prefers-reduced-motion: reduce` では動かさず、1つ目の相談の全工程完了を表示する。設定の変更も購読し、再生中に reduce になれば止めて全工程完了に戻し、解除されれば最初から再生する。スクリーンリーダーには `role="img"` の1枚の画像として伝える |
-| `components/conversation-timeline.ts` | 会話デモの段階（入力 → 考え中 → 返信 → 工程 → 表示）の進み方。経過時間だけから表示状態を返す純粋関数で、画面から切り離してテストする |
+| `app/page.tsx` | トップページ（非同期のサーバーコンポーネント）。ヒーロー（`#top`。見出し・紹介文・「相談してみる」→ `/contact`・「サービスを見る」→ `#service`）→ サービス（`#service`。#120 の文章データの6件を `ServiceLink` で並べる）→ お知らせ（`listNews()` の新しい3件。0件なら一覧と同じ「お知らせはまだありません」）→ `CtaBand`。文言はキャンバスのとおりにページに書く |
+| `components/home/AccountingScreen.tsx`・`hero.css` | ヒーローの背景に流れる会計ソフトの画面（飾り。`aria-hidden`）。12秒で1周する CSS の動き（`hero.css`。通常の CSS で、クラス名は `home-fx-` で始める。実装時は `*.module.css` のクラス名が undefined になる不具合（#205 で修正済み）があったため）で、`prefers-reduced-motion: reduce` では止めて全部を表示する。スマホでは出さない。金額が切れないよう、幅 1120px 未満では左の一覧を隠す（[DECISIONS](DECISIONS.md)） |
+| `components/news/NewsRow.tsx` | お知らせの1行（日付・カテゴリ・タイトル → `/news/<slug>`）。#121 の `NewsItem` を受け取り、トップと一覧（#128）で使う |
+| `lib/news/date.ts` | `formatNewsDate()`。公開日を JST の暦日で `YYYY.MM.DD` にする |
 
-テストは `tests/ui.test.tsx`（共通部品: ヘッダーの現在地・ドロワー、フッターのリンク先、パンくず、横スクロール、共通部品に色コードがないこと）、`tests/page.test.tsx`（見出し・注記）、`tests/conversation-timeline.test.ts`（段階の境目とループ）、`tests/conversation-demo.test.tsx`（reduced motion・再生開始・再生中の設定変更・解除・アンマウント時の片付け）。
+テストは `tests/ui.test.tsx`（共通部品: ヘッダーの現在地・ドロワー、フッターのリンク先、パンくず、横スクロール、共通部品に色コードがないこと）、`tests/page.test.tsx`（トップの見出し・ボタンのリンク先・背景の画面を読み上げないこと・サービス6件の順とリンク先・お知らせ3件と0件の文面、`NewsRow`、日付の整形）。合格シナリオは `tests/scenarios/issue-124/`。
 
 ## Notion の位置付け
 
-README は設計書・マイルストーンの管理先として Notion を挙げている。Notion CMS を本命とする方針は [ADR-006](DECISIONS.md#adr-006-notion-cms-を本命とする) に記録する。お知らせの取得層は下の「お知らせの取得（Issue #121）」にある。本番の鍵の配布は #133 で済み、お知らせの画面は #128 で作ったが、実際の Notion への通信は未確認（本番反映で確かめる）。そのため構成図に CMS の通信経路はまだ含めない。Notion 更新は Issue #7 の別担当作業。
+README は設計書・マイルストーンの管理先として Notion を挙げている。Notion CMS を本命とする方針は [ADR-006](DECISIONS.md#adr-006-notion-cms-を本命とする) に記録する。お知らせの取得層は下の「お知らせの取得（Issue #121）」にある。本番の鍵の配布は #133 で済み、トップ（#124）とお知らせの画面（#128）が `listNews()` を使うが、本番での実際の Notion への通信は未確認（本番反映で確かめる）。そのため構成図に CMS の通信経路はまだ含めない。Notion 更新は Issue #7 の別担当作業。
 
 ## お知らせの取得（Issue #121）
 
@@ -156,12 +155,12 @@ Notion の「お知らせ」DB（データソース ID `43ea3f4b-617d-8178-b04f-
 
 | ファイル | 役割 |
 |---|---|
-| `app/news/page.tsx` | 一覧 `/news`。1ページ10件、2ページ目以降は `/news?page=N`、ページ送り（番号＋「次へ」）は `nav` で囲む。0件は「お知らせはまだありません」。範囲外・不正な `?page=` は `notFound()` |
+| `app/news/page.tsx` | 一覧 `/news`。1ページ10件を #124 の `NewsRow` で並べる。2ページ目以降は `/news?page=N`、ページ送り（番号＋「次へ」）は `nav` で囲む。0件は「お知らせはまだありません」。範囲外・不正な `?page=` は `notFound()` |
 | `app/news/paging.ts` | `?page=` の検証と切り出し（`paginate`）、ページの URL（`pageHref`） |
 | `app/news/[slug]/page.tsx` | 詳細 `/news/<slug>`。日付・カテゴリ・本文・前後のお知らせ・「お知らせ一覧へ」。未知のスラッグは `notFound()` で HTTP 404 |
 | `app/news/NewsBody.tsx` | 本文の描画。続いた箇条書き・番号付きを1つの `ul`・`ol` にまとめる。見出し1・2は `h2`、見出し3は `h3`（ページの `h1` は記事のタイトル）。文字は React のエスケープに任せ、生 HTML は出さない。リンクは取得層の `safeHref` を通ったものだけ |
 
-- **日付**: `NewsItem.date`（JST の `+09:00` 付き）の先頭10文字を `YYYY.MM.DD` にして `<time dateTime={date}>` で出す。ブラウザの時差に左右されない（合格シナリオは UTC のブラウザで確かめる）。1行の部品と日付の整形は #124 が `components/news/NewsRow.tsx` に作るため、#128 の行は仮で、#124 のマージ後に置き換える
+- **日付**: 一覧の行は `NewsRow`、詳細は `formatNewsDate()`（どちらも #124）で、JST の暦日を `YYYY.MM.DD` にして `<time dateTime={date}>`（`+09:00` 付き）で出す。サーバーで整形するので、ブラウザの時差に左右されない（合格シナリオは UTC のブラウザで確かめる）
 - **描画の方式（Cache Components）**:
   - 一覧は `?page=` を読むためリクエストごとに描画する（データは `listNews` の `"use cache"` で1時間保つ）。`?page=` を `<Suspense>` の中で読むと、一覧が読み込み完了の後に差し込まれる（React の表示の間引き）ため、ページの先頭で読み、`instant = false` で空の外枠を許す。そのため範囲外の `?page=` も HTTP 200 のまま 404 の画面になる（`noindex` 付き）
   - 詳細は `generateStaticParams` で公開中の全件をビルド時に生成する（0件のときは存在しないスラッグを1つ返し、ビルドを通す）。`ensureStatic = "navigation"` で、未知のスラッグも外枠を先に送らず完成を待つため、`notFound()` が HTTP 404 になる（Partial Prefetching の既定では 200 の外枠が先に出る）。後から公開された記事は初回のアクセスで生成して保存する
@@ -209,6 +208,8 @@ Notion の「お知らせ」DB（データソース ID `43ea3f4b-617d-8178-b04f-
 | `components/service/Sections.tsx` | 主な対応内容（`.ds-chips`）・こんなご相談（`.ds-voices`、`Scroller`）・ご依頼の流れ（`.ds-steps`）・料金の目安（`.ds-prices`。金額は `[ 〇万円〜 ]` のまま） |
 
 テストは `tests/service-detail.test.tsx`（各カードに items の文字列がすべて出ること、見出し・ほかのサービス・問い合わせリンクの `service`、相談の絞り込み、6つ以外の ID）と、ブラウザでの合格シナリオ `tests/scenarios/issue-126/`（2列の並び、390px の横送りと端の矢印、動きを減らす設定）。依存の追加はない。
+
+Issue #205: `next.config.ts` の CSS loader は拡張子を維持する。`as: "*.css"` を指定すると `*.module.css` まで通常 CSS として扱われ、import したクラスが undefined になるため。Tailwind loader は全 CSS に引き続き適用し、CSS Modules のスコープと keyframes は Next.js の標準処理に任せる。`tests/css-modules.test.ts` は一時的な Next.js アプリに実設定の rules と `screen.module.css` を渡し、本番ビルドの HTML と CSS に全11クラスがスコープ付きで出ること、通常 CSS・Tailwind の出力が残ることを検査する。撮影・比較・再現結果は `docs/verification/issue-205.md`。
 
 既知の差: スマホの「いま」「これから」の題名は、`Scroller` が見出しの右に矢印の分の余白（88px）を常にとるため、キャンバスより早く折り返す。合わせるには #119 の `Scroller` に手を入れる必要があり、この Issue の範囲外とした。
 

@@ -1,22 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { NewsRow } from "@/components/news/NewsRow";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { CtaBand } from "@/components/ui/CtaBand";
-import { Tag } from "@/components/ui/Tag";
-import { listNews, type NewsItem } from "@/lib/news";
+import { listNews } from "@/lib/news";
 import { pageHref, paginate } from "./paging";
-
-// TODO(#124): 1行の部品と日付の整形は #124 が components/news/NewsRow.tsx に作る（2026-12-29 main の連絡）。
-// #124 のマージ後に main を取り込み、この仮の行を NewsRow に置き換える。
-function Row({ item }: { item: NewsItem }) {
-  return (
-    <Link href={`/news/${item.slug}`} className="flex flex-wrap items-baseline gap-x-7 gap-y-1.5 rounded-card border border-line px-7 py-5.5 text-ink no-underline sp:gap-x-12 sp:py-5">
-      <time dateTime={item.date} className="min-w-[130px] flex-none font-en text-[15px] text-sub sp:min-w-0">{item.date.slice(0, 10).replaceAll("-", ".")}</time>
-      <span className="flex-none"><Tag>{item.category}</Tag></span>
-      <span className="min-w-0 flex-[1_1_320px]">{item.title}</span>
-    </Link>
-  );
-}
 
 const pill = "inline-flex h-11 min-w-11 items-center justify-center rounded-pill font-en font-medium";
 
@@ -45,7 +33,7 @@ export const instant = false;
 // お知らせ一覧（docs/design/canvas/News.dc.html）。お知らせのデータは listNews の "use cache" で1時間保つ
 export default async function NewsPage({ searchParams }: PageProps<"/news">) {
   const current = paginate(await listNews(), (await searchParams).page);
-  // 範囲外・不正な ?page= は 404 の画面にする（未確定の仕様。PR に推奨案として記録）
+  // 範囲外・不正な ?page= は 404 の画面にする（2026-12-29 の決定。docs/DECISIONS.md）
   if (!current) notFound();
   return (
     // タイトルに空白の無い長い英数字があっても、スマホで横にはみ出さないよう折り返す（詳細ページと同じ）
@@ -57,7 +45,7 @@ export default async function NewsPage({ searchParams }: PageProps<"/news">) {
         ) : (
           <>
             <div className="flex flex-col gap-3">
-              {current.items.map((item) => <Row key={item.slug} item={item} />)}
+              {current.items.map((item) => <NewsRow key={item.slug} item={item} />)}
             </div>
             <Pager page={current.page} total={current.total} />
           </>

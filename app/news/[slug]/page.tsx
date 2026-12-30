@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Tag } from "@/components/ui/Tag";
 import { listNews, type NewsItem } from "@/lib/news";
+import { formatNewsDate } from "@/lib/news/date";
 import { NewsBody } from "../NewsBody";
 
 /**
@@ -56,8 +57,7 @@ export default async function NewsDetailPage({ params }: PageProps<"/news/[slug]
       <PageHeader crumbs={[{ label: "お知らせ", href: "/news" }, { label: item.title }]} label="NEWS" title={item.title} />
       <section className="mx-auto flex max-w-[800px] flex-col gap-8 px-gutter pt-6 pb-26 sp:pb-section-y">
         <div className="flex flex-wrap items-center gap-3">
-          {/* TODO(#124): 日付の整形は #124 の部品に置き換える */}
-          <time dateTime={item.date} className="font-en text-[15px] text-sub">{item.date.slice(0, 10).replaceAll("-", ".")}</time>
+          <time dateTime={item.date} className="font-en text-[15px] text-sub">{formatNewsDate(item.date)}</time>
           <Tag>{item.category}</Tag>
         </div>
         <NewsBody blocks={item.blocks} />
