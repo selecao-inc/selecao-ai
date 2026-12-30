@@ -1,0 +1,206 @@
+[
+  {
+    "file": "1280-advisor.png",
+    "beforePixels": [
+      2560,
+      7876
+    ],
+    "afterPixels": [
+      2560,
+      7876
+    ],
+    "identical": true
+  },
+  {
+    "file": "1280-ai.png",
+    "beforePixels": [
+      2560,
+      8152
+    ],
+    "afterPixels": [
+      2560,
+      8152
+    ],
+    "identical": true
+  },
+  {
+    "file": "1280-it.png",
+    "beforePixels": [
+      2560,
+      8006
+    ],
+    "afterPixels": [
+      2560,
+      8006
+    ],
+    "identical": true
+  },
+  {
+    "file": "1280-security.png",
+    "beforePixels": [
+      2560,
+      8274
+    ],
+    "afterPixels": [
+      2560,
+      8274
+    ],
+    "identical": true
+  },
+  {
+    "file": "1280-services.png",
+    "beforePixels": [
+      2560,
+      7334
+    ],
+    "afterPixels": [
+      2560,
+      7334
+    ],
+    "identical": true
+  },
+  {
+    "file": "1280-team.png",
+    "beforePixels": [
+      2560,
+      7804
+    ],
+    "afterPixels": [
+      2560,
+      7804
+    ],
+    "identical": true
+  },
+  {
+    "file": "1280-web.png",
+    "beforePixels": [
+      2560,
+      8386
+    ],
+    "afterPixels": [
+      2560,
+      8386
+    ],
+    "identical": true
+  },
+  {
+    "file": "390-advisor.png",
+    "beforePixels": [
+      780,
+      8302
+    ],
+    "afterPixels": [
+      780,
+      8302
+    ],
+    "identical": true,
+    "consultIdentical": true,
+    "consultPadding": "88px",
+    "titleLines": [
+      1,
+      1
+    ]
+  },
+  {
+    "file": "390-ai.png",
+    "beforePixels": [
+      780,
+      7930
+    ],
+    "afterPixels": [
+      780,
+      7822
+    ],
+    "identical": false,
+    "consultIdentical": true,
+    "consultPadding": "88px",
+    "titleLines": [
+      1,
+      1
+    ]
+  },
+  {
+    "file": "390-it.png",
+    "beforePixels": [
+      780,
+      8266
+    ],
+    "afterPixels": [
+      780,
+      8158
+    ],
+    "identical": false,
+    "consultIdentical": true,
+    "consultPadding": "88px",
+    "titleLines": [
+      1,
+      1
+    ]
+  },
+  {
+    "file": "390-security.png",
+    "beforePixels": [
+      780,
+      8274
+    ],
+    "afterPixels": [
+      780,
+      8274
+    ],
+    "identical": true,
+    "consultIdentical": true,
+    "consultPadding": "88px",
+    "titleLines": [
+      1,
+      1
+    ]
+  },
+  {
+    "file": "390-services.png",
+    "beforePixels": [
+      780,
+      6210
+    ],
+    "afterPixels": [
+      780,
+      6210
+    ],
+    "identical": true
+  },
+  {
+    "file": "390-team.png",
+    "beforePixels": [
+      780,
+      7750
+    ],
+    "afterPixels": [
+      780,
+      7696
+    ],
+    "identical": false,
+    "consultIdentical": true,
+    "consultPadding": "88px",
+    "titleLines": [
+      1,
+      1
+    ]
+  },
+  {
+    "file": "390-web.png",
+    "beforePixels": [
+      780,
+      8644
+    ],
+    "afterPixels": [
+      780,
+      8536
+    ],
+    "identical": false,
+    "consultIdentical": true,
+    "consultPadding": "88px",
+    "titleLines": [
+      1,
+      1
+    ]
+  }
+]

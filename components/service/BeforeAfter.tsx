@@ -39,6 +39,7 @@ function Column({ service, side }: { service: Service; side: Side }) {
     >
       <Scroller
         fit
+        reserveArrowSpace={false}
         className="ds-scroller__track ds-ba__track row-[2/-1] grid grid-rows-subgrid"
         heading={
           <div className="ds-ba__head flex min-w-0 flex-col gap-1.5 px-1">

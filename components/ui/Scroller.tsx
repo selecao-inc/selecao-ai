@@ -6,6 +6,8 @@ import { SCROLLER } from "@/content/site";
 type Props = {
   /** 右上に ← → を重ねる見出し（h2 など） */
   heading: ReactNode;
+  /** スマホで見出しの右に矢印分の余白を確保する。比較の題名はラベルの下に置くため false にする */
+  reserveArrowSpace?: boolean;
   /** スマホで、高さを表示中の1件に合わせる（data-fit） */
   fit?: boolean;
   /** PC での並べ方（例: grid grid-cols-3 gap-4）。スマホでは1件ずつの横スクロールに変わる */
@@ -30,7 +32,7 @@ function currentIndex(track: HTMLElement) {
  * スマホ（760px 以下）は1件ずつ横スワイプ（幅86%・スナップ）＋右上の ← →。端の矢印は押せない色にする。
  * 参考実装は docs/design/canvas/ServiceAi.dc.html の componentDidMount。
  */
-export function Scroller({ heading, fit = false, className = "", children }: Props) {
+export function Scroller({ heading, reserveArrowSpace = true, fit = false, className = "", children }: Props) {
   const trackRef = useRef<HTMLDivElement>(null);
   const [atStart, setAtStart] = useState(true);
   const [atEnd, setAtEnd] = useState(false);
@@ -75,7 +77,7 @@ export function Scroller({ heading, fit = false, className = "", children }: Pro
   return (
     <div className="flex flex-col gap-4">
       <div className="relative">
-        <div className="sp:pr-22">{heading}</div>
+        <div className={reserveArrowSpace ? "sp:pr-22" : undefined}>{heading}</div>
         <div className="absolute -top-1.5 -right-1.5 hidden gap-1 sp:flex">
           <ArrowButton label={SCROLLER.prev} disabled={atStart} onClick={() => go(-1)} d="M19 12H5M11 6l-6 6 6 6" />
           <ArrowButton label={SCROLLER.next} disabled={atEnd} onClick={() => go(1)} d="M5 12h14M13 6l6 6-6 6" />
