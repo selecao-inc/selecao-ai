@@ -52,6 +52,8 @@ for (const [id, sides] of Object.entries(titles)) {
       // 今の main は、矢印分の余白 88px と左右の px-1（4px×2）で約96px 削られる。
       // キャンバスの .ds-ba__head の padding 0 4px（計8px）と、折り返しの1文字分までは許す。矢印分の余白は許さない。
       expect(gap).toBeLessThanOrEqual(8 + charWidth);
+      // 題名が折り返さず列からはみ出す（nowrap など）と、1行目が列より長くなり差が負になる。列の中で折り返すことも求める（小数の誤差1pxは許す）。
+      expect(gap).toBeGreaterThanOrEqual(-1);
     }
   });
 }
