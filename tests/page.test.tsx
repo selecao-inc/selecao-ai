@@ -1,22 +1,25 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import Home from "@/app/page";
 import { NewsRow } from "@/components/news/NewsRow";
 import { getServices } from "@/lib/content/services";
 import type { NewsItem } from "@/lib/news";
 import { formatNewsDate } from "@/lib/news/date";
 
-// 取得層（"use cache"・Notion）は通さず、並び済みの4件を返す。トップは先頭の3件だけを出す
+// 取得層（"use cache"・Notion）は通さず、既定では並び済みの4件を返す。トップは先頭の3件だけを出す
 const item = (n: number, date: string): NewsItem => ({ slug: `news-${n}`, title: `お知らせ ${n}`, date, category: "お知らせ", summary: "", blocks: [] });
-vi.mock("@/lib/news", () => ({
-  listNews: async () => [
-    item(1, "2026-12-20T08:30:00+09:00"),
-    item(2, "2026-12-18T00:00:00+09:00"),
-    item(3, "2026-12-15T00:00:00+09:00"),
-    item(4, "2026-12-12T00:00:00+09:00"),
-  ],
-}));
+const FOUR = [
+  item(1, "2026-12-20T08:30:00+09:00"),
+  item(2, "2026-12-18T00:00:00+09:00"),
+  item(3, "2026-12-15T00:00:00+09:00"),
+  item(4, "2026-12-12T00:00:00+09:00"),
+];
+const { listNews } = vi.hoisted(() => ({ listNews: vi.fn<() => Promise<NewsItem[]>>() }));
+vi.mock("@/lib/news", () => ({ listNews }));
 
+beforeEach(() => {
+  listNews.mockResolvedValue(FOUR);
+});
 afterEach(cleanup);
 
 async function renderHome() {
@@ -49,6 +52,14 @@ test("お知らせは新しい3件を出し、詳細と一覧へリンクする"
   const rows = news.getAllByRole("link").filter((a) => a.getAttribute("href")?.startsWith("/news/"));
   expect(rows.map((a) => a.getAttribute("href"))).toEqual(["/news/news-1", "/news/news-2", "/news/news-3"]);
   expect(news.getByRole("link", { name: "一覧を見る →" }).getAttribute("href")).toBe("/news");
+});
+
+test("お知らせが0件なら、一覧と同じ文面を出す", async () => {
+  listNews.mockResolvedValue([]);
+  await renderHome();
+  const news = within(screen.getByRole("region", { name: "お知らせ" }));
+  expect(news.getByText("お知らせはまだありません")).toBeTruthy();
+  expect(news.getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/news"]);
 });
 
 test("お知らせの行は日付・カテゴリ・タイトルを出す", () => {

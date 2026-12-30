@@ -81,9 +81,12 @@ export default async function Home() {
             </Link>
           </div>
           <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-3">
-            {news.map((item) => (
-              <NewsRow key={item.slug} item={item} />
-            ))}
+            {/* 0件の文面は一覧（#128）と同じ（2026-12-30 大野の決定、Issue #124） */}
+            {news.length === 0 ? (
+              <p className="m-0 text-ink-2">お知らせはまだありません</p>
+            ) : (
+              news.map((item) => <NewsRow key={item.slug} item={item} />)
+            )}
           </div>
         </div>
       </section>
