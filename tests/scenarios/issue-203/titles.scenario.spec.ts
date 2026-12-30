@@ -22,20 +22,36 @@ function heading(page: Page, side: "before" | "after", text: string) {
   return page.getByRole("main").locator(`.ds-ba__col--${side}`).getByText(text, { exact: true });
 }
 
+// 題名の文字を置ける横幅と、列の幅との差（px）を返す。
+// 題名の箱の外寸は使わない。外寸では、箱の内側に残る余白を見逃し、文字の幅に縮む箱（self-start など）を誤って落とすため。
+// 代わりに、題名の要素へどこでも折り返せる長い文字列を一時的に入れ、1行目の文字が実際に並んだ幅を測る。
+// 1行目は「次の1文字が入らない」ところで折り返すので、文字を置ける幅との差は1文字分未満になる。その1文字分も許す。
+function shortfall(title: HTMLElement, side: string) {
+  const col = title.closest<HTMLElement>(`.ds-ba__col--${side}`)!;
+  const char = "i";
+  title.style.wordBreak = "break-all";
+  title.style.overflowWrap = "anywhere";
+  title.textContent = char;
+  const one = document.createRange();
+  one.selectNodeContents(title);
+  const charWidth = one.getBoundingClientRect().width;
+  title.textContent = char.repeat(400);
+  const range = document.createRange();
+  range.selectNodeContents(title);
+  const line = Math.max(...[...range.getClientRects()].map((rect) => rect.width));
+  return { gap: col.getBoundingClientRect().width - line, charWidth };
+}
+
 for (const [id, sides] of Object.entries(titles)) {
   test(`${id}: 390pxで「いま」「これから」の題名が列の幅いっぱいを使える`, async ({ page }) => {
     await open(page, id);
     for (const [side, text] of Object.entries(sides) as ["before" | "after", string][]) {
-      const col = page.getByRole("main").locator(`.ds-ba__col--${side}`);
       const title = heading(page, side, text);
       await expect(title).toBeVisible();
-      const c = await col.boundingBox();
-      const t = await title.boundingBox();
-      expect(c).not.toBeNull();
-      expect(t).not.toBeNull();
-      // 題名の箱の幅が列の幅に届いているか。今の main は矢印分の余白 88px と左右の px-1（4px×2）で約96px 削られる。
-      // キャンバスの .ds-ba__head の padding 0 4px 程度の差までは許し、矢印分の余白は許さない。
-      expect(c!.width - t!.width).toBeLessThanOrEqual(12);
+      const { gap, charWidth } = await title.evaluate(shortfall, side);
+      // 今の main は、矢印分の余白 88px と左右の px-1（4px×2）で約96px 削られる。
+      // キャンバスの .ds-ba__head の padding 0 4px（計8px）と、折り返しの1文字分までは許す。矢印分の余白は許さない。
+      expect(gap).toBeLessThanOrEqual(8 + charWidth);
     }
   });
 }
